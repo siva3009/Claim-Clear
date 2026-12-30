@@ -66,3 +66,5 @@ There are no passwords and no file uploads yet: those need the backend in `docs/
 ## Credits
 
 Started from a Prince Spark Academy starter kit and built with AI help (Claude).
+
+A home page was also drafted in Figma AI (Figma Make). Three ideas came from it and were rebuilt with our own colours, parts and data: the list of other claims on Home, the plan card, and the percentage beside "Plan pays".

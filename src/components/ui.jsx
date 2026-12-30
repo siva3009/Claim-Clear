@@ -24,7 +24,7 @@ export const COVER = { partly: ['part', 'Covered, with a limit'], not: ['bad', '
 export const CoverTag = ({ status }) => <Tag tone={COVER[status][0]}>{COVER[status][1]}</Tag>;
 export const Mark = ({ children }) => <span className="mark num">{children}</span>;
 export const Split = ({ plan, you }) => <div className="split" role="img" aria-label={`Plan pays ${money(plan)}, you pay ${money(you)}`}>{plan > 0 && <i className="plan" style={{ flexGrow: plan }} />}{you > 0 && <i className="you" style={{ flexGrow: you }} />}</div>;
-export const Owed = ({ plan, you, label = 'You may need to pay' }) => <div className="stack tight" style={{ gap: 14 }}><div className="owed"><div><span>{label}</span><span className="big"><Mark>{money(you)}</Mark></span></div><div><span className="muted">The plan pays</span><b className="num" style={{ fontSize: '1.5rem', lineHeight: 1.1 }}>{money(plan)}</b></div></div><Split plan={plan} you={you} /></div>;
+export const Owed = ({ plan, you, label = 'You may need to pay' }) => <div className="stack tight" style={{ gap: 14 }}><div className="owed"><div><span>{label}</span><span className="big"><Mark>{money(you)}</Mark></span></div><div><span className="muted">Plan pays{plan + you > 0 && ` ${Math.round(plan / (plan + you) * 100)}%`}</span><b className="num" style={{ fontSize: '1.5rem', lineHeight: 1.1 }}>{money(plan)}</b></div></div><Split plan={plan} you={you} /></div>;
 
 // Every line of a bill with the reason beside it, so nobody has to open anything to learn why.
 export const Lines = ({ lines, plan, you }) => <ul className="ledger">
@@ -33,6 +33,8 @@ export const Lines = ({ lines, plan, you }) => <ul className="ledger">
     <div className="why"><p>{l.why}</p>{l.clause && <details><summary>Read clause {l.clause}</summary><p>{clause(l.clause).text}</p></details>}</div></li>)}
   {plan !== undefined && <li className="total"><span>Total</span><span className="amt plan num">{money(plan)}</span><span className="amt you num"><Mark>{money(you)}</Mark></span></li>}
 </ul>;
+
+export const ClaimList = ({ claims }) => <ul className="sheet claims">{claims.map(c => <li key={c.id}><Link to={`/app/claims/${c.id}`}><span><h3>{c.treatment}</h3><span className="muted small">{c.id}, sent {day(c.submitted)}</span></span><span className="st"><Tag tone={c.stage > 2 ? 'ok' : ''}>{STAGES[c.stage]}</Tag></span><span className="num">{c.you ? <>You pay <Mark>{money(c.you)}</Mark></> : 'Paid in full'}</span></Link></li>)}</ul>;
 
 const DETAIL = ['We have your claim', 'All your documents were read', 'The insurer is checking the bill against the policy', 'You will see the final amount', 'Money reaches your bank'];
 const state = (i, stage) => i < stage || stage === 4 ? 'done' : i === stage ? 'now' : 'next';

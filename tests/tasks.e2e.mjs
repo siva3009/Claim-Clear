@@ -29,6 +29,12 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['pho
   await page.goto(base); await shot('0-landing'); await page.getByRole('link', { name: 'Sign in' }).click(); await shot('0-signin');
   await page.getByRole('button', { name: 'Use the sample account' }).click(); await has('Hello, Asha'); await shot('1-home');
 
+  await task('Home shows other claims and the plan card', async () => {
+    await home(); await page.getByRole('link', { name: /SC-0987/ }).waitFor(); await has('Plan pays 81%');
+    await page.getByRole('button', { name: 'Show my plan card' }).click(); const card = page.getByRole('dialog'); await card.getByText('SHP-000-SAMPLE').waitFor(); await card.getByText('Asha Kumar').waitFor();
+    if (SHOTS && !withAI) { await page.waitForTimeout(250); await page.screenshot({ path: `${SHOTS}/${size}-1-card.png` }); }
+    await card.getByRole('button', { name: 'Close' }).click(); assert.ok(!await card.isVisible(), 'card stays open'); await page.getByRole('link', { name: 'See all claims' }).click(); await page.getByRole('heading', { name: 'My claims' }).waitFor();
+  });
   await task('Find out if cataract surgery is covered', async () => {
     await home(); await page.getByLabel('Treatment, item or question').fill('cataract surgery'); await page.getByRole('button', { name: 'Check' }).click();
     await has('Yes, up to ₹30,000 for each eye'); await has('Clause 3.4'); await has(withAI ? 'Answered by AI' : 'not by AI'); await shot('2-cover');
