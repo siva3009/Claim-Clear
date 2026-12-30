@@ -1,0 +1,20 @@
+/* Same names and values as the "Bill" colour variables in the Figma file.
+   Yellow highlighter always means "you pay". Teal always means "the plan pays". */
+:root {
+  color-scheme: light;
+  --ground: #e7eeee; --sheet: #ffffff; --rule: #cbd7d9; --control: #6a7f86;
+  --ink: #10262d; --ink-2: #485e66;
+  --plan: #0b5c6b; --plan-deep: #084752; --plan-soft: #d8e9eb; --on-plan: #ffffff; --plan-text: #0b5c6b;
+  --mark: #ffd94a; --mark-soft: #fff4c7; --on-mark: #10262d;
+  --bad: #a4261c; --bad-soft: #fbe6e3; --ok: #17643a; --ok-soft: #dcf0e3;
+  --focus: #0b5c6b;
+}
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --ground: #0b181c; --sheet: #13262c; --rule: #2b444c; --control: #7f979f;
+  --ink: #edf4f5; --ink-2: #aec1c7;
+  --plan: #12798c; --plan-deep: #0e6474; --plan-soft: #143a43; --plan-text: #8bd6e3;
+  --mark-soft: #3d3511; --bad: #ffb0a6; --bad-soft: #43201c; --ok: #8fdcae; --ok-soft: #153a25; --focus: #ffd94a;
+}
+:root.contrast { --ink-2: var(--ink); --rule: var(--control); }
+:root.large { font-size: 118.75%; }

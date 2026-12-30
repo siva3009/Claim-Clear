@@ -1,7 +1,26 @@
 {
-  "name": "claimclear",
-  "version": "1.0.0",
+  "name": "claimclear-web",
+  "version": "2.0.0",
   "private": true,
-  "description": "Prototype that explains health insurance cover and claims in plain words",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/policy.test.js tests/ai.test.js",
+    "test:tasks": "node tests/tasks.e2e.mjs",
+    "ai-check": "node tests/ai-check.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
 }

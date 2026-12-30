@@ -1,0 +1,61 @@
+// Talks to the AI server function (api/ai.js) and checks every reply against
+// the policy before the page shows it. A reply that fails a check is thrown
+// away and the fixed rules answer instead.
+import { CLAUSES, clause, BLANK_COSTS } from './policy.js';
+
+const env = import.meta.env || {};
+const URL = env.MODE === 'single' ? '' : env.VITE_AI_URL || '/api/ai';
+
+export async function ai(task, input = '', image) {
+  if (!URL) throw new Error('AI is not connected.');
+  const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task, input, image }), signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error('AI is not connected.');
+  return parse((await r.json()).text);
+}
+export const parse = text => JSON.parse(String(text).replace(/^\s*```(?:json)?|```\s*$/g, ''));
+
+const amounts = t => [...String(t).matchAll(/(?:₹|\bRs\.?|\bINR)\s*([\d,]+)/gi)].map(m => +m[1].replace(/,/g, ''));
+
+// Returns { clause, answer } or null when the reply cannot be trusted.
+export function checkAnswer(r) {
+  if (!r || typeof r.answer !== 'string' || !r.answer.trim()) return null;
+  if (r.found === false) return { clause: null, answer: r.answer.trim() };
+  const c = clause(String(r.clause).replace(/clause/i, '').trim());
+  if (!c) return null;
+  const known = amounts(c.text + c.plain);
+  return amounts(r.answer).every(n => known.includes(n)) ? { clause: c.id, answer: r.answer.trim() } : null;
+}
+
+// Turns the lines the AI read into the cost fields. The AI only reads the bill;
+// the rules in policy.js work out who pays.
+export function billToCosts(r) {
+  const out = { ...BLANK_COSTS, others: [] };
+  const items = Array.isArray(r?.items) ? r.items.map(x => ({ name: String(x.name || 'Item').slice(0, 60), kind: x.kind, amount: Math.round(+x.amount), days: Math.round(+x.days) || 0 })).filter(x => x.amount > 0 && x.amount < 1e8) : [];
+  if (!items.length) throw new Error('No amounts could be read. Try a clearer photo, or type the costs.');
+  const plus = (k, n) => { out[k] = String((+out[k] || 0) + n); };
+  for (const x of items) {
+    if ((x.kind === 'room' || x.kind === 'icu') && !out[x.kind + 'Rate']) { out[x.kind + 'Rate'] = String(Math.round(x.amount / (x.days || 1))); out[x.kind + 'Days'] = x.days ? String(x.days) : ''; }
+    else if (x.kind === 'surgery' || x.kind === 'cataract') { if (x.kind === 'cataract') out.kind = 'cataract'; plus('surgery', x.amount); }
+    else if (x.kind === 'consumables' || x.kind === 'ambulance') plus(x.kind, x.amount);
+    else out.others.push({ name: x.name, amount: x.amount });
+  }
+  const sum = items.reduce((s, x) => s + x.amount, 0), total = Math.round(+r.total) || 0;
+  return { costs: out, sum, total, mismatch: total > 0 && total !== sum };
+}
+
+// A letter may only use this claim's number, its amounts and real clause numbers.
+export function checkLetter(r, claim) {
+  const t = typeof r?.letter === 'string' ? r.letter.trim() : '';
+  if (t.length < 60 || !t.includes(claim.id)) return null;
+  const known = [claim.billed, claim.insurer, claim.you, ...claim.lines.flatMap(l => [l.billed, l.paid, l.you]), ...amounts(CLAUSES.map(c => c.text).join(' '))];
+  const cited = [...t.matchAll(/clause\s+(\d+\.\d+)/gi)].map(m => m[1]);
+  return amounts(t).every(n => known.includes(n)) && cited.every(clause) ? t : null;
+}
+
+// Makes a phone photo small enough to send. Returns base64 without the prefix.
+export async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .82).split(',')[1];
+}
