@@ -16,7 +16,7 @@ export default function Auth({ isNew }) {
     if (!/^\S+@\S+\.\S+$/.test(f.email)) x.email = 'Enter an email like name@example.com';
     if (!isDemo && f.password.length < 8) x.password = 'Use at least 8 characters';
     setErr(x); if (!Object.keys(x).length) enter({ name: f.name.trim(), email: f.email, isNew: !!isNew, ...(isDemo ? {} : { password: f.password }) }); };
-  return <main className="auth yellow"><div className="stack"><Link className="brand" to="/"><Logo />ClaimClear</Link><div className="sheet bill paper"><form className="stack" onSubmit={submit} noValidate><PageHead title={isNew ? 'Create your account' : 'Sign in'} />
+  return <main className="auth tint"><div className="stack"><Link className="brand" to="/"><Logo />ClaimClear</Link><div className="sheet bill paper"><form className="stack" onSubmit={submit} noValidate><PageHead title={isNew ? 'Create your account' : 'Sign in'} />
       {err.form && <Note tone="bad" icon="alert">{err.form}</Note>}
       {isNew && <Field label="Your name" autoComplete="name" {...bind('name')} />}
       <Field label="Email" type="email" autoComplete="email" {...bind('email')} />

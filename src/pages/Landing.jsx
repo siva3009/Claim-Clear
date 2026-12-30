@@ -17,7 +17,7 @@ export default function Landing() {
   useEffect(() => { document.title = 'ClaimClear: see what you pay and why'; }, []);
   const eye = clause('3.4');
   return <>
-    <div className="yellow"><header className="bar"><div className="wrap"><Link className="brand" to="/"><Logo />ClaimClear</Link><span className="grow" /><Link className="end" to="/sign-in">Sign in</Link></div></header>
+    <div className="tint"><header className="bar"><div className="wrap"><Link className="brand" to="/"><Logo />ClaimClear</Link><span className="grow" /><Link className="end" to="/sign-in">Sign in</Link></div></header>
       <section className="wrap hero"><div className="stack" style={{ gap: 28 }}><h1>See what you pay, and why, on every line of the bill</h1><p className="lead">ClaimClear marks your share of a hospital bill and puts the policy rule beside it.</p>
         <div className="row flow"><Link className="btn" to="/sign-in" state={{ from: '/app/estimate' }}>Read a sample bill</Link></div></div><HeroBill /></section></div>
     <main>

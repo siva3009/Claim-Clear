@@ -10,5 +10,5 @@ const PATHS = {
 export default function Icon({ name, size = 22 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>;
 }
-// A bill with one line marked: teal for the plan, yellow for you.
-export const Logo = () => <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M1 1h28v32l-4.67-4-4.66 4L15 29l-4.67 4-4.66-4L1 33z" fill="#0b5c6b" /><path d="M7 9h16" stroke="#fff" strokeWidth="3" /><path d="M7 18h16" stroke="#ffd94a" strokeWidth="7" /></svg>;
+// A bill with one line marked: indigo for the bill, amber for you.
+export const Logo = () => <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M1 1h28v32l-4.67-4-4.66 4L15 29l-4.67 4-4.66-4L1 33z" fill="#3b3bd6" /><path d="M7 9h16" stroke="#fff" strokeWidth="3" /><path d="M7 18h16" stroke="#ffc27a" strokeWidth="7" /></svg>;

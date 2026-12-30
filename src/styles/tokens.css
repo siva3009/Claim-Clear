@@ -1,20 +1,22 @@
-/* Same names and values as the "Bill" colour variables in the Figma file.
-   Yellow highlighter always means "you pay". Teal always means "the plan pays". */
+/* Same names and values as the "Bill colour" variables in the Figma file.
+   Green always means "the plan pays". Amber always means "you pay". Indigo is for things you can press. */
 :root {
   color-scheme: light;
-  --ground: #e7eeee; --sheet: #ffffff; --rule: #cbd7d9; --control: #6a7f86;
-  --ink: #10262d; --ink-2: #485e66;
-  --plan: #0b5c6b; --plan-deep: #084752; --plan-soft: #d8e9eb; --on-plan: #ffffff; --plan-text: #0b5c6b;
-  --mark: #ffd94a; --mark-soft: #fff4c7; --on-mark: #10262d;
-  --bad: #a4261c; --bad-soft: #fbe6e3; --ok: #17643a; --ok-soft: #dcf0e3;
-  --focus: #0b5c6b;
+  --ground: #efeff8; --sheet: #ffffff; --rule: #dadbe8; --control: #74778f;
+  --ink: #151728; --ink-2: #51546b;
+  --primary: #3b3bd6; --primary-deep: #2c2ca8; --primary-soft: #e6e6fa; --on-primary: #ffffff; --primary-text: #3b3bd6;
+  --plan: #0f7b5f; --you: #b45309;
+  --mark: #ffe3bf; --mark-soft: #fff1dc; --on-mark: #151728;
+  --bad: #a4261c; --bad-soft: #fbe6e3; --ok: #0b5f49; --ok-soft: #ddf1ea;
+  --focus: #3b3bd6;
 }
 :root[data-mode=dark] {
   color-scheme: dark;
-  --ground: #0b181c; --sheet: #13262c; --rule: #2b444c; --control: #7f979f;
-  --ink: #edf4f5; --ink-2: #aec1c7;
-  --plan: #12798c; --plan-deep: #0e6474; --plan-soft: #143a43; --plan-text: #8bd6e3;
-  --mark-soft: #3d3511; --bad: #ffb0a6; --bad-soft: #43201c; --ok: #8fdcae; --ok-soft: #153a25; --focus: #ffd94a;
+  --ground: #0e0f1c; --sheet: #191b2e; --rule: #30334f; --control: #8488a8;
+  --ink: #f1f1f8; --ink-2: #b5b8d0;
+  --primary: #5454e8; --primary-deep: #4646d4; --primary-soft: #26275a; --primary-text: #b9baff;
+  --plan: #3dbe97; --you: #f59e42; --mark: #ffd3a0;
+  --mark-soft: #43290f; --bad: #ffb0a6; --bad-soft: #43201c; --ok: #8fdcbf; --ok-soft: #12382d; --focus: #b9baff;
 }
 :root.contrast { --ink-2: var(--ink); --rule: var(--control); }
 :root.large { font-size: 118.75%; }
