@@ -1,0 +1,7 @@
+{
+  "name": "claimclear",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototype that explains health insurance cover and claims in plain words",
+  "type": "module"
+}
