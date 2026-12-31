@@ -16,7 +16,7 @@ export async function gemini(task, input = '', image, key = process.env.GEMINI_A
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } } }) });
   if (!r.ok) throw Object.assign(new Error('AI service error ' + r.status), { status: r.status });
   return (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
 }

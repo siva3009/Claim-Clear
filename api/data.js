@@ -74,6 +74,8 @@ async function handle(req, res) {
   const op = `${req.method} /${root}${id ? '/:id' : ''}${sub ? '/' + sub : ''}`;
   const cookie = (v, age) => res.setHeader('Set-Cookie', `cc_session=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${process.env.VERCEL ? '; Secure' : ''}`);
   const token = /(?:^|;\s*)cc_session=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1], pub = u => ({ name: u.name, email: u.email });
+  // Open /api/data?path=/status in a browser to see what is connected. It shows no secrets.
+  if (op === 'GET /status') return { database: true, ai: Boolean(process.env.GEMINI_API_KEY) };
   if (op === 'POST /session') {
     const u = await signIn(b), t = randomBytes(32).toString('hex');
     await run('delete from sessions where expires_at < now()'); await run('insert into sessions values ($1, $2, $3)', [sha(t), u.id, new Date(Date.now() + 30 * DAY)]);

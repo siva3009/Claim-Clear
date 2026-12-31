@@ -52,6 +52,8 @@ Open the address it prints, usually http://localhost:5173.
 2. In the project, open Storage, create a Neon database and connect it. This adds `DATABASE_URL`. The tables are created on the first visit.
 3. Optional: add `GEMINI_API_KEY` in Settings, Environment Variables. Redeploy after adding it.
 
+To check it, open `/api/data?path=/status` on your site. It should say `"database":true`.
+
 Without a database the site still works, but keeps its data in the browser and has no passwords. Never put either value in the code.
 
 ## The four tasks

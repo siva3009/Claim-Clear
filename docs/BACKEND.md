@@ -24,6 +24,7 @@ Call them as `/api/data?path=/claims`. Errors come back as `{ "error": "Plain me
 | `POST /questions` | `{ text }` | The whole list |
 | `DELETE /questions` | | `[]` |
 | `POST /claims/:id/advance` | | The claim, one stage further (demo only) |
+| `GET /status` | | `{ database, ai }`, true or false. Needs no sign-in |
 | `POST /reset` | | `null`. Puts the sample claims back |
 
 A claim: `{ id, treatment, hospital, discharged, submitted, dates, stage, costs, lines, billed, insurer, you, documents: [{ name, file }], letters: [{ text, date }] }`. `stage` is 0 to 3: submitted, in review, approved, paid.

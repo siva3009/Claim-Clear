@@ -6,7 +6,7 @@ const person = () => { let cookie = ''; return async (method, path, body, type =
 const email = `test-${Date.now()}@example.com`, papers = ['Discharge summary', 'Final bill', 'ID proof'].map(name => ({ name, file: 'x.pdf' }));
 const claim = { treatment: 'Appendix surgery', hospital: 'Sample City Hospital', discharged: '2026-12-26', documents: papers, costs: { roomRate: '6000', roomDays: '3', surgery: '60000', consumables: '3000' } };
 
-test('signed out people see nothing', async () => { const a = person(); assert.equal((await a('GET', '/session')).data, null); assert.equal((await a('GET', '/claims')).status, 401); });
+test('signed out people see nothing', async () => { const a = person(); assert.equal((await a('GET', '/status')).data.database, true); assert.equal((await a('GET', '/session')).data, null); assert.equal((await a('GET', '/claims')).status, 401); });
 test('account, password and sign out', async () => {
   const a = person();
   assert.equal((await a('POST', '/session', { isNew: true, name: 'Ravi', email, password: 'short' })).status, 400);
