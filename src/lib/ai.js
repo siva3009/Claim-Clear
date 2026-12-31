@@ -35,12 +35,13 @@ export function billToCosts(r) {
   const plus = (k, n) => { out[k] = String((+out[k] || 0) + n); };
   for (const x of items) {
     if ((x.kind === 'room' || x.kind === 'icu') && !out[x.kind + 'Rate']) { out[x.kind + 'Rate'] = String(Math.round(x.amount / (x.days || 1))); out[x.kind + 'Days'] = x.days ? String(x.days) : ''; }
-    else if (x.kind === 'surgery' || x.kind === 'cataract') { if (x.kind === 'cataract') out.kind = 'cataract'; plus('surgery', x.amount); }
+    else if (['surgery', 'cataract', 'dental'].includes(x.kind)) { if (x.kind !== 'surgery') out.kind = x.kind; if (/2 eyes|both eyes/i.test(x.name)) out.eyes = 2; plus('surgery', x.amount); }
     else if (x.kind === 'consumables' || x.kind === 'ambulance') plus(x.kind, x.amount);
     else out.others.push({ name: x.name, amount: x.amount });
   }
   const sum = items.reduce((s, x) => s + x.amount, 0), total = Math.round(+r.total) || 0;
-  return { costs: out, sum, total, mismatch: total > 0 && total !== sum };
+  const date = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+  return { costs: out, words: items.map(x => x.name).join(' '), sum, total, mismatch: total > 0 && total !== sum, hospital: String(r.hospital || '').slice(0, 80), admitted: date(r.admitted), discharged: date(r.discharged) };
 }
 
 // A letter may only use this claim's number, its amounts and real clause numbers.
@@ -52,10 +53,9 @@ export function checkLetter(r, claim) {
   return amounts(t).every(n => known.includes(n)) && cited.every(clause) ? t : null;
 }
 
-// Makes a phone photo small enough to send. Returns base64 without the prefix.
-export async function shrink(file) {
-  const img = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+// A photo or bill page, small enough to send. Returns base64 without the prefix.
+export function shrink(canvas) {
+  const k = Math.min(1, 1400 / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas');
+  c.width = canvas.width * k; c.height = canvas.height * k; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .82).split(',')[1];
 }

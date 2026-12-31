@@ -9,7 +9,7 @@ const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF)) ||
 export function Store({ children }) {
   const [user, setUser] = useState(undefined);            // undefined: still checking
   const [prefs, setPrefs] = useState(() => ({ theme: 'system', large: false, contrast: false, ...readPrefs() }));
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(''), [panel, setPanel] = useState('');
 
   useEffect(() => { request('GET', '/session').then(setUser, () => setUser(null)); }, []);
   useEffect(() => {
@@ -23,7 +23,7 @@ export function Store({ children }) {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
 
   const value = {
-    user, prefs, toast, setToast,
+    user, prefs, toast, setToast, panel, setPanel,
     setPref: (k, v) => setPrefs(p => ({ ...p, [k]: v })),
     signIn: async body => setUser(await request('POST', '/session', body)),
     signOut: async () => { await request('DELETE', '/session'); setUser(null); },

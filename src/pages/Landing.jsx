@@ -1,36 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Logo } from '../components/Icon.jsx';
-import { Mark, Meter, Owed } from '../components/ui.jsx';
-import { clause, CLAUSES, EXAMPLE_COSTS, estimate, LIMITS, money } from '../lib/policy.js';
+import { ArrowRight } from 'lucide-react';
+import calculator from '../assets/calculator.svg';
+import cover from '../assets/cover.svg';
+import submit from '../assets/submit.svg';
+import tracker from '../assets/tracker.svg';
+import { Brand, PlanAndYou } from '../components/ui.jsx';
+import { CLAUSES, estimate, EXAMPLE_COSTS, LIMITS, money } from '../lib/policy.js';
 
-function HeroBill() {
-  const [rate, setRate] = useState(6000), r = estimate({ ...EXAMPLE_COSTS, roomRate: rate }, 234000);
-  return <div className="sheet bill paper narrow stack">
-    <div className="row between base"><b>Sample City Hospital</b><span className="num">Final bill {money(r.billed)}</span></div>
-    <ul className="ledger">{r.lines.map(l => <li key={l.key} style={{ padding: '12px 0' }}><h3>{l.name}</h3><span className="num">{l.you ? <Mark>{money(l.you)}</Mark> : money(0)}</span><p className="why muted small">{l.why} Clause {l.clause}</p></li>)}<li className="total"><span style={{ alignSelf: 'end' }}>Your share</span><span className="big" aria-live="polite"><Mark>{money(r.you)}</Mark></span></li></ul>
-    <div><label htmlFor="rate" className="row between"><b>Try a different room</b><span className="num">{money(rate)} a day</span></label><input id="rate" type="range" min="2000" max="12000" step="500" value={rate} onChange={e => setRate(+e.target.value)} />
-      <p className="muted small">{rate > LIMITS.roomDay ? `The plan stops at ${money(LIMITS.roomDay)} a day. You pay the other ${money(rate - LIMITS.roomDay)}.` : `Within the plan’s ${money(LIMITS.roomDay)} a day, so the room costs you nothing.`}</p></div>
-  </div>;
+const JOBS = [[cover, 'Is it covered?', 'Cataract surgery: yes, up to ₹30,000 for each eye. That is clause 3.4.'], [submit, 'How do I claim?', 'Add your bill, check the amounts, then add your discharge summary and ID.'], [tracker, 'Why was some of it not paid?', 'Room rent stops at ₹4,000 a day, so a ₹6,000 room leaves ₹2,000 a day to you.'], [calculator, 'What do I tell the insurer?', 'Pick the unpaid amount. The letter comes with your claim number and the clause.']];
+function TryRoom() {
+  const [rate, setRate] = useState(6000), r = estimate({ ...EXAMPLE_COSTS, roomRate: rate });
+  return <div className="card text-ink"><p className="mb-4 flex justify-between text-lg font-semibold">A sample hospital bill <span>{money(r.billed)}</span></p><PlanAndYou plan={r.insurer} you={r.you} tall />
+    <label htmlFor="rate" className="mt-6 flex justify-between border-t border-rule pt-5 text-lg font-semibold">Try a different room <span>{money(rate)} a day</span></label><input id="rate" type="range" min="2000" max="12000" step="500" value={rate} onChange={e => setRate(+e.target.value)} className="my-3 h-8 w-full accent-primary" />
+    <p className="min-h-12 text-muted" aria-live="polite">{rate > LIMITS.roomDay ? `The plan stops at ${money(LIMITS.roomDay)} a day. You pay the other ${money(rate - LIMITS.roomDay)} (clause 2.1).` : `Within the plan’s ${money(LIMITS.roomDay)} a day, so the room costs you nothing.`}</p></div>;
 }
 export default function Landing() {
   useEffect(() => { document.title = 'ClaimClear: see what you pay and why'; }, []);
-  const eye = clause('3.4');
-  return <>
-    <div className="tint"><header className="bar"><div className="wrap"><Link className="brand" to="/"><Logo />ClaimClear</Link><span className="grow" /><Link className="end" to="/sign-in">Sign in</Link></div></header>
-      <section className="wrap hero"><div className="stack" style={{ gap: 28 }}><h1>See what you pay, and why, on every line of the bill</h1><p className="lead">ClaimClear marks your share of a hospital bill and puts the policy rule beside it.</p>
-        <div className="row flow"><Link className="btn" to="/sign-in" state={{ from: '/app/estimate' }}>Read a sample bill</Link></div></div><HeroBill /></section></div>
-    <main>
-      <section className="sec"><div className="wrap stack" style={{ gap: 40 }}><h2>Answers to the questions people ask about a claim</h2>
-        <ul className="qa">
-          <li><h3>Is it covered?</h3><div className="stack tight"><p className="verdict">{eye.short}</p><p className="quote"><b>Clause {eye.id}.</b> {eye.text}</p></div></li>
-          <li><h3>Where is my claim?</h3><Meter stage={2} /></li>
-          <li><h3>Why was some of it not paid?</h3><Owed plan={66000} you={15000} label="You pay" /></li>
-          <li><h3>What do I say to the insurer?</h3><p className="quote">The bill for room rent was ₹18,000. The plan pays ₹12,000 and I am asked to pay ₹6,000, under clause 2.1. Please confirm how this amount was worked out.</p></li>
-        </ul></div></section>
-      <section className="sec" style={{ background: 'var(--sheet)' }}><div className="wrap stack" style={{ gap: 32 }}><h2>The whole sample policy fits on one page</h2>
-        <ul className="rules">{CLAUSES.map(c => <li key={c.id}><span className="id">{c.id}</span><b>{c.title}</b><p>{c.text}</p></li>)}</ul></div></section>
-    </main>
-    <footer className="wrap foot"><p>ClaimClear is a student project. The policy, hospitals, bills and claims are made up. It is not connected to any insurer and does not give insurance advice.</p><p>Started from a Prince Spark Academy starter kit and built with AI help.</p></footer>
-  </>;
+  return <><header className="bg-sheet"><div className="mx-auto flex h-18 max-w-[1200px] items-center justify-between px-5 md:h-20 md:px-8"><Brand to="/" /><Link className="textlink" to="/sign-in">Sign in</Link></div></header>
+    <main className="mx-auto max-w-[1200px] space-y-12 px-5 py-6 md:space-y-16 md:px-8 md:py-10">
+      <section className="grid items-center gap-8 rounded-3xl bg-[#3b3bd6] p-6 text-white md:p-12 lg:grid-cols-[1fr_1fr] lg:gap-14"><div><h1 className="text-[2.5rem] leading-[1.05] font-semibold tracking-[-.035em] text-balance md:text-[3.75rem]">See what you pay, and why</h1><p className="mt-4 max-w-[34ch] text-xl leading-snug">ClaimClear splits a hospital bill between you and your plan, with the policy clause beside every amount.</p><Link className="mt-7 inline-flex min-h-13 items-center gap-2 rounded-full bg-white px-6 text-lg font-semibold text-[#3b3bd6] hover:bg-indigo-50 focus-visible:outline-white" to="/sign-in">Try it with sample data <ArrowRight size={20} /></Link></div><TryRoom /></section>
+      <section><h2 className="mb-5 text-[1.875rem] font-semibold tracking-tight md:text-[2.25rem]">Answers to four claim questions</h2><ul className="grid gap-4 md:grid-cols-2 md:gap-6">{JOBS.map(([img, q, a]) => <li key={q} className="flex items-center gap-5 rounded-3xl bg-sheet p-5 md:p-7"><img src={img} alt="" className="w-28 shrink-0 md:w-40" /><div><h3 className="text-[1.375rem] leading-tight font-semibold tracking-tight">{q}</h3><p className="mt-2 text-[1.0625rem] leading-snug text-muted">{a}</p></div></li>)}</ul></section>
+      <section className="card"><h2 className="mb-3 text-[1.875rem] font-semibold tracking-tight">The whole sample policy</h2><ul className="gap-x-12 md:grid md:grid-cols-2">{CLAUSES.map(c => <li key={c.id} className="flex gap-4 border-b border-rule py-4 text-[1.0625rem]"><strong className="w-8 shrink-0 font-semibold text-link">{c.id}</strong><span><strong className="block font-semibold">{c.title}</strong>{c.text}</span></li>)}</ul></section></main>
+    <footer className="mx-auto max-w-[1200px] px-5 pb-10 text-muted md:px-8"><p>ClaimClear is a student project. The policy, hospitals, bills and claims are made up. It is not connected to any insurer and does not give insurance advice.</p><p className="mt-2">Started from a Prince Spark Academy starter kit. Designed in Figma Make and built with AI help.</p></footer></>;
 }

@@ -9,6 +9,7 @@
   --mark: #ffe3bf; --mark-soft: #fff1dc; --on-mark: #151728;
   --bad: #a4261c; --bad-soft: #fbe6e3; --ok: #0b5f49; --ok-soft: #ddf1ea;
   --focus: #3b3bd6;
+  --tint: #f4f4fc; --warn: #7a4600; --warn-soft: #fff1cf;
 }
 :root[data-mode=dark] {
   color-scheme: dark;
@@ -17,6 +18,7 @@
   --primary: #5454e8; --primary-deep: #4646d4; --primary-soft: #26275a; --primary-text: #b9baff;
   --plan: #3dbe97; --you: #f59e42; --mark: #ffd3a0;
   --mark-soft: #43290f; --bad: #ffb0a6; --bad-soft: #43201c; --ok: #8fdcbf; --ok-soft: #12382d; --focus: #b9baff;
+  --tint: #22243c; --warn: #ffd3a0; --warn-soft: #43290f;
 }
 :root.contrast { --ink-2: var(--ink); --rule: var(--control); }
 :root.large { font-size: 118.75%; }

@@ -1,5 +1,4 @@
-import '@fontsource-variable/anek-latin';
-import './styles/tokens.css';
+
 import './styles/app.css';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, MemoryRouter } from 'react-router-dom';

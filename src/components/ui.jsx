@@ -1,44 +1,45 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Check, ChevronDown, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { clause, money } from '../lib/policy.js';
-import { STAGES } from '../lib/api.js';
-import Icon from './Icon.jsx';
 
-export function PageHead({ title, sub, back, children }) {
+export const Logo = () => <span className="grid size-9 place-items-center rounded-[0.7rem] bg-[#3b3bd6]"><Check strokeWidth={4} className="text-white" /></span>;
+export const Brand = ({ to = '/app' }) => <Link to={to} className="flex items-center gap-2 text-[1.625rem] font-bold tracking-tight text-link md:text-[1.875rem]"><Logo />ClaimClear</Link>;
+
+// Page frame: back link, large title, one line of help and the drawing on the right.
+export function Page({ title, sub, back, art, badge, children }) {
   const ref = useRef();
   useEffect(() => { document.title = `${title} · ClaimClear`; ref.current?.focus({ preventScroll: true }); }, [title]);
-  return <header className="page-head"><div>
-    {back && <Link className="link no-print" to={back[0]}><Icon name="back" size={18} />{back[1]}</Link>}
-    <h1 ref={ref} tabIndex={-1}>{title}</h1>{sub && <p>{sub}</p>}
-  </div>{children && <div className="row flow no-print">{children}</div>}</header>;
+  return <div className="mx-auto max-w-[1200px] px-5 pt-4 pb-12 md:px-8 md:pt-6">
+    {back && <Link to={back[0]} className="textlink no-print"><ArrowLeft size={19} />{back[1]}</Link>}
+    <div className="relative mt-2 mb-6 md:mt-4 md:mb-9 md:min-h-24">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-5"><h1 ref={ref} tabIndex={-1} className="text-[2.125rem] leading-[1.15] font-semibold tracking-[-.035em] sm:text-[2.75rem] md:text-[3.25rem]">{title}</h1>{badge}</div>
+      {sub && <p className="mt-2 text-lg leading-snug text-muted md:max-w-[68%] md:text-[1.3125rem]">{sub}</p>}
+      {art && <img src={art} alt="" className="no-print absolute right-0 -bottom-1 hidden w-48 md:block lg:right-8 lg:w-60" />}
+    </div>{children}</div>;
 }
-export function Field({ label, error, hint, rupee, ...rest }) {
+export const CardHead = ({ icon: Icon, children }) => <h2 className="flex items-center gap-3 text-[1.5625rem] font-semibold tracking-tight"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-soft text-link"><Icon size={24} /></span>{children}</h2>;
+export const Status = ({ stage, big }) => <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 font-semibold whitespace-nowrap ${big ? 'text-base' : 'text-sm md:text-[0.9375rem]'} ${stage < 2 ? 'bg-warnsoft text-warn' : 'bg-oksoft text-ok'}`}><span className="size-1.5 rounded-full bg-current" />{['Submitted', 'In review', 'Approved', 'Paid'][stage]}</span>;
+
+const TONES = { '': [Info, 'bg-tint'], warn: [TriangleAlert, 'bg-warnsoft text-warn'], bad: [TriangleAlert, 'bg-badsoft text-bad'], ok: [CircleCheck, 'bg-oksoft text-ok'] };
+export function Note({ tone = '', children, ...rest }) { const [Icon, look] = TONES[tone]; return <div className={`flex gap-3 rounded-xl p-4 text-[1.0625rem] leading-snug ${look}`} {...rest}><Icon size={21} className="mt-0.5" /><div className="min-w-0">{children}</div></div>; }
+
+export function Field({ label, error, hint, rupee, className = '', ...rest }) {
   const id = useId();
-  return <div className={'field' + (error ? ' bad' : '')}><label htmlFor={id}>{label}</label>
-    <div className="control">{rupee && <span aria-hidden="true">₹</span>}<input id={id} aria-invalid={!!error} aria-describedby={error || hint ? id + 'h' : undefined} {...rest} /></div>
-    {error ? <span className="error" id={id + 'h'}><Icon name="alert" size={16} />{error}</span> : hint && <span className="hint" id={id + 'h'}>{hint}</span>}</div>;
+  return <div className={`flex min-w-0 flex-col justify-end ${className}`}><label htmlFor={id} className="text-base font-medium sm:text-lg">{label}</label>
+    <span className="relative block">{rupee && <span className="absolute top-1 bottom-0 left-3.5 flex items-center text-muted" aria-hidden="true">₹</span>}<input id={id} aria-invalid={!!error} aria-describedby={error || hint ? id + 'h' : undefined} className={rupee ? 'pl-8!' : ''} {...rest} /></span>
+    {(error || hint) && <span id={id + 'h'} className={`mt-1 ${error ? 'font-semibold text-bad' : 'text-muted'}`}>{error || hint}</span>}</div>;
 }
-export const Note = ({ tone = '', icon = 'shield', children }) => <div className={'note ' + tone}><Icon name={icon} size={20} /><div>{children}</div></div>;
-export const Tag = ({ tone = '', children }) => <span className={'tag ' + tone}>{children}</span>;
-export const COVER = { partly: ['part', 'Covered, with a limit'], not: ['bad', 'Not covered'], info: ['', 'Rule to follow'] };
-export const CoverTag = ({ status }) => <Tag tone={COVER[status][0]}>{COVER[status][1]}</Tag>;
-export const Mark = ({ children }) => <span className="mark num">{children}</span>;
-export const Split = ({ plan, you }) => <div className="split" role="img" aria-label={`Plan pays ${money(plan)}, you pay ${money(you)}`}>{plan > 0 && <i className="plan" style={{ flexGrow: plan }} />}{you > 0 && <i className="you" style={{ flexGrow: you }} />}</div>;
-export const Owed = ({ plan, you, label = 'You may need to pay' }) => <div className="stack tight" style={{ gap: 14 }}><div className="owed"><div><span>{label}</span><span className="big"><Mark>{money(you)}</Mark></span></div><div><span className="muted">Plan pays{plan + you > 0 && ` ${Math.round(plan / (plan + you) * 100)}%`}</span><b className="num" style={{ fontSize: '1.5rem', lineHeight: 1.1 }}>{money(plan)}</b></div></div><Split plan={plan} you={you} /></div>;
 
-// Every line of a bill with the reason beside it, so nobody has to open anything to learn why.
-export const Lines = ({ lines, plan, you }) => <ul className="ledger">
-  <li className="head"><span>Item on the bill</span><span className="amt">Plan pays</span><span className="amt">You pay</span><span>Why</span></li>
-  {lines.map(l => <li key={l.key}><div><h3>{l.name}</h3><span className="muted small num">Billed {money(l.billed)}</span></div><span className="amt plan num">{money(l.paid)}</span><span className="amt you num">{l.you ? <Mark>{money(l.you)}</Mark> : money(0)}</span>
-    <div className="why"><p>{l.why}</p>{l.clause && <details><summary>Read clause {l.clause}</summary><p>{clause(l.clause).text}</p></details>}</div></li>)}
-  {plan !== undefined && <li className="total"><span>Total</span><span className="amt plan num">{money(plan)}</span><span className="amt you num"><Mark>{money(you)}</Mark></span></li>}
-</ul>;
-
-export const ClaimList = ({ claims }) => <ul className="sheet claims">{claims.map(c => <li key={c.id}><Link to={`/app/claims/${c.id}`}><span><h3>{c.treatment}</h3><span className="muted small">{c.id}, sent {day(c.submitted)}</span></span><span className="st"><Tag tone={c.stage > 2 ? 'ok' : ''}>{STAGES[c.stage]}</Tag></span><span className="num">{c.you ? <>You pay <Mark>{money(c.you)}</Mark></> : 'Paid in full'}</span></Link></li>)}</ul>;
-
-const DETAIL = ['We have your claim', 'All your documents were read', 'The insurer is checking the bill against the policy', 'You will see the final amount', 'Money reaches your bank'];
-const state = (i, stage) => i < stage || stage === 4 ? 'done' : i === stage ? 'now' : 'next';
-export const Stages = ({ stage }) => <ol className="stages">{STAGES.map((s, i) => { const x = state(i, stage); return <li key={s} className={x} aria-current={x === 'now' ? 'step' : undefined}><span className="dot">{x === 'done' ? <Icon name="check" size={18} /> : i + 1}</span><b>{s}</b><p>{x === 'now' ? `You are here. ${DETAIL[i]}.` : DETAIL[i]}</p></li>; })}</ol>;
-export const Meter = ({ stage }) => <div className="stack tight"><div className="meter" aria-hidden="true">{STAGES.map((s, i) => <i key={s} className={state(i, stage)} />)}</div><p><b>{STAGES[stage]}</b>{stage < 4 && `. Next: ${STAGES[stage + 1].toLowerCase()}`}</p></div>;
-export const Loading = ({ error, retry }) => error ? <Note tone="bad" icon="alert">{error} <button className="link" onClick={retry}>Try again</button></Note> : <p className="muted" role="status">Loading…</p>;
-export const day = d => new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+// Green is always what the plan pays. Amber is always what you pay.
+export const Split = ({ plan, you, tall }) => <div role="img" aria-label={`Plan pays ${money(plan)}, you pay ${money(you)}`} className={`flex overflow-hidden rounded-full bg-mark ${tall ? 'h-6' : 'h-5'}`}><div className="bg-plan transition-all" style={{ width: `${plan + you ? plan / (plan + you) * 100 : 0}%` }} /></div>;
+export function PlanAndYou({ plan, you, tall }) {
+  const pct = plan + you ? Math.round(plan / (plan + you) * 100) : 0;
+  return <><Split plan={plan} you={you} tall={tall} /><div className="mt-4 flex flex-wrap items-start justify-between gap-2 font-semibold">
+    <div className="text-plan"><p className="text-base sm:text-lg">Plan pays <span className="font-normal">({pct}%)</span></p><p className="mt-1 text-[1.625rem] leading-tight tracking-tight sm:text-[2.25rem]">{money(plan)}</p></div>
+    <div className="text-right"><p className="text-base sm:text-lg">You pay <span className="font-normal">({100 - pct}%)</span></p><p className="mark mt-1 text-[1.625rem] leading-tight tracking-tight sm:text-[2.25rem]">{money(you)}</p></div></div></>;
+}
+export const Clause = ({ id }) => id ? <details className="group"><summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 font-medium text-link hover:underline"><BookOpen size={17} />Clause {id}<ChevronDown size={16} className="group-open:rotate-180" /></summary><p className="mb-1 rounded-xl bg-tint p-4">{clause(id).text}</p></details> : <p className="py-2 text-muted">No clause in the sample policy</p>;
+export const Loading = ({ error, retry }) => <div className="mx-auto max-w-[1200px] p-8">{error ? <Note tone="bad">{error} <button className="font-semibold underline" onClick={retry}>Try again</button></Note> : <p className="text-muted" role="status">Loading…</p>}</div>;
+export const day = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+export const Foot = ({ children }) => <p className="mt-6 flex items-start justify-center gap-2 text-base leading-snug text-muted"><Info size={18} className="mt-0.5" /><span>{children}</span></p>;

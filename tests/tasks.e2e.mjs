@@ -8,7 +8,8 @@ import { mkdirSync } from 'node:fs';
 
 const ONLY = process.env.ONLY, PORT = ONLY === 'phone' ? 4180 : 4179; // ONLY=phone or ONLY=desktop runs half, so both halves can run at once
 const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const server = await preview({ preview: { port: PORT } }), base = `http://localhost:${PORT}`;
+const BASE = process.env.BASE; // BASE=http://localhost:3000 tests a running server with its database
+const server = BASE ? {} : await preview({ preview: { port: PORT } }), base = BASE || `http://localhost:${PORT}`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
 let failed = 0;
 const AI = {
@@ -16,9 +17,9 @@ const AI = {
   bill: () => ({ items: [{ name: 'Room rent', kind: 'room', amount: 18000, days: 3 }, { name: 'Appendix surgery', kind: 'surgery', amount: 60000 }, { name: 'Gloves and masks', kind: 'consumables', amount: 3000 }, { name: 'Medicines', kind: 'other', amount: 2000 }], total: 83000 }),
   letter: () => ({ letter: 'x' }),
 };
-for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['phone', { width: 390, height: 844 }]].filter(x => !ONLY || x[0] === ONLY)) for (const withAI of [false, true]) {
+for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['phone', { width: 390, height: 844 }]].filter(x => !ONLY || x[0] === ONLY)) for (const withAI of BASE ? [false] : [false, true]) {
   const ctx = await browser.newContext({ viewport, isMobile: size === 'phone', hasTouch: size === 'phone' }), page = await ctx.newPage(), errors = [];
-  page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(2500);
+  page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(+process.env.WAIT || 2500);
   if (withAI) await page.route('**/api/ai', r => { const b = r.request().postDataJSON(); r.fulfill({ json: { text: JSON.stringify(AI[b.task](b.input)) } }); });
   const shot = async n => { if (!SHOTS || withAI) return; await page.waitForTimeout(250); await page.screenshot({ path: `${SHOTS}/${size}-${n}.png`, fullPage: true });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${n} scrolls sideways by ${over}px`); };
@@ -27,45 +28,48 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['pho
   const home = () => page.goto(base + '/#/app');
 
   await page.goto(base); await shot('0-landing'); await page.getByRole('link', { name: 'Sign in' }).click(); await shot('0-signin');
-  await page.getByRole('button', { name: 'Use the sample account' }).click(); await has('Hello, Asha'); await shot('1-home');
+  await page.getByRole('button', { name: 'Use the sample account' }).click(); await has('Welcome back, Asha'); await shot('1-home');
 
-  await task('Home shows other claims and the plan card', async () => {
-    await home(); await page.getByRole('link', { name: /SC-0987/ }).waitFor(); await has('Plan pays 81%');
-    await page.getByRole('button', { name: 'Show my plan card' }).click(); const card = page.getByRole('dialog'); await card.getByText('SHP-000-SAMPLE').waitFor(); await card.getByText('Asha Kumar').waitFor();
+  await task('Home opens each part and the member card', async () => {
+    await home(); await page.getByRole('link', { name: /SC-0987/ }).waitFor(); await page.getByRole('button', { name: 'View member card' }).click(); const card = page.getByRole('dialog'); await card.getByText('CC-481920').waitFor(); await card.getByText('Asha Kumar').waitFor();
     if (SHOTS && !withAI) { await page.waitForTimeout(250); await page.screenshot({ path: `${SHOTS}/${size}-1-card.png` }); }
-    await card.getByRole('button', { name: 'Close' }).click(); assert.ok(!await card.isVisible(), 'card stays open'); await page.getByRole('link', { name: 'See all claims' }).click(); await page.getByRole('heading', { name: 'My claims' }).waitFor();
+    await card.getByRole('button', { name: 'Close' }).click(); assert.ok(!await card.isVisible(), 'card stays open');
+    if (size === 'phone') { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'My claims' }).click(); } else await page.getByRole('navigation').getByRole('link', { name: 'My claims' }).click();
+    await page.getByRole('heading', { name: 'My claims' }).waitFor(); await page.getByLabel('Search by claim number, hospital or treatment').fill('knee'); await has('1 claims found'); assert.equal(await page.getByRole('link', { name: /SC-1024/ }).count(), 0);
   });
   await task('Find out if cataract surgery is covered', async () => {
-    await home(); await page.getByLabel('Treatment, item or question').fill('cataract surgery'); await page.getByRole('button', { name: 'Check' }).click();
+    await home(); await page.getByRole('link', { name: /Check cover/ }).click(); const ask = page.getByLabel('Treatment, item or question'), go = page.getByRole('button', { name: 'Search', exact: true });
+    await ask.fill('Is cataract surgery covered?'); await go.click();
     await has('Yes, up to ₹30,000 for each eye'); await has('Clause 3.4'); await has(withAI ? 'Answered by AI' : 'not by AI'); await shot('2-cover');
-    if (withAI) { await page.getByLabel('Treatment, item or question').fill('room rent'); await page.getByRole('button', { name: 'Check' }).click(); await has('Yes, up to ₹4,000 a day'); assert.equal(await page.getByText('99,000').count(), 0, 'a wrong AI amount was shown'); }
+    if (withAI) { await ask.fill('room rent'); await go.click(); await has('Yes, up to ₹4,000 a day'); assert.equal(await page.getByText('99,000').count(), 0, 'a wrong AI amount was shown'); }
+    await ask.fill('zzzz'); await go.click(); await has(withAI ? 'Yes, up to' : 'Not sure');
   });
   await task('Submit a claim with documents', async () => {
-    await home(); await page.getByRole('link', { name: 'Send a claim' }).click();
-    await page.getByRole('button', { name: 'Next, the bill' }).click(); await has('Enter the treatment');
-    await page.getByLabel('What was the treatment?').fill('Appendix surgery'); await page.getByLabel('Which hospital?').fill('Sample City Hospital');
-    const d = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10); await page.getByLabel('When did you leave hospital?').fill(d); await shot('3-claim-stay');
-    await page.getByRole('button', { name: 'Next, the bill' }).click();
-    if (withAI) { await page.locator('input[type=file]').setInputFiles({ name: 'bill.png', mimeType: 'image/png', buffer: await page.screenshot() }); await has('Bill read by AI'); await has('does not mention this'); }
-    else await page.getByRole('button', { name: 'Use the sample bill' }).click();
-    await shot('4-claim-bill'); await page.getByRole('button', { name: 'Next, the papers' }).click();
-    assert.ok(await page.getByRole('button', { name: 'Send claim' }).isDisabled(), 'claim can be sent without papers');
-    for (const n of ['Discharge summary', 'Final bill', 'ID proof']) { if (n === 'ID proof') await shot('5-claim-papers'); await page.getByLabel('Choose file for ' + n).setInputFiles({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }); }
-    await page.getByRole('button', { name: 'Send claim' }).click(); await page.waitForURL(/claims\/SC-1025/); await has('You are here');
+    await home(); await page.getByRole('link', { name: /Submit a claim/ }).click(); await shot('3-claim-upload');
+    if (withAI) { await page.getByLabel('Choose your bill').setInputFiles({ name: 'bill.png', mimeType: 'image/png', buffer: await page.screenshot() }); await has('Bill read by AI'); await has('does not mention these');
+      await page.getByRole('button', { name: 'Continue' }).click(); await has('Enter the hospital'); await page.getByLabel('Hospital', { exact: true }).fill('Sample City Hospital'); const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10); await page.getByLabel('Date of treatment').fill(d(8)); await page.getByLabel('Date you left hospital').fill(d(5)); }
+    else await page.getByRole('button', { name: 'Try a sample bill' }).click();
+    await shot('4-claim-check'); await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Submit claim' }).click(); await has('Missing documents: Discharge summary, ID proof'); await shot('5-claim-papers');
+    for (const n of ['Discharge summary', 'ID proof']) await page.getByLabel('Add ' + n).setInputFiles({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    await page.getByLabel('These details match my bill.').check(); await page.getByRole('button', { name: 'Submit claim' }).click(); await has('Claim submitted'); await has('SC-1032'); await shot('5-claim-done');
+    await page.getByRole('link', { name: 'Track my claim' }).click(); await has('Not decided yet.'); await has('ID proof.pdf'); await has(withAI ? '₹17,000' : '₹15,000'); await shot('5-claim-new');
   });
   await task('Find why money was not paid', async () => {
-    await page.goto(base + '/#/app/claims'); await shot('6-claims'); await page.getByRole('link', { name: /SC-1024/ }).click();
-    await has('Why some of it is not paid'); await has('₹15,000'); await has('The plan pays up to ₹4,000 a day.'); await has('The plan does not pay for these.');
-    await page.getByText('Read clause 2.1').click(); await has('Room rent: up to ₹4,000 a day.'); await page.getByText('Read clause 2.1').click(); await shot('7-claim');
+    await home(); await page.getByRole('link', { name: /Track a claim/ }).click(); await page.getByRole('heading', { name: 'My claims' }).waitFor(); await shot('6-claims'); await page.getByRole('link', { name: /SC-1024/ }).click();
+    await has('Why wasn’t this paid?'); await has('₹15,000'); await has('The plan pays up to ₹4,000 a day.'); await has('The plan does not pay for these.');
+    await page.getByText('Clause 2.1').click(); await has('Room rent: up to ₹4,000 a day.'); await shot('7-claim');
   });
   await task('Draft a query letter', async () => {
-    await page.goto(base + '/#/app/claims/SC-1024'); await page.getByRole('link', { name: 'Write to the insurer about this' }).click();
+    await page.goto(base + '/#/app/claims/SC-1024'); await page.getByRole('link', { name: 'Write a query letter' }).click();
     await page.waitForFunction(() => document.querySelector('#letter')?.value.length > 100); const t = await page.locator('#letter').inputValue();
-    for (const s of ['SC-1024', '₹6,000', 'clause', 'Asha Kumar']) assert.ok(t.includes(s), 'letter lacks ' + s);
-    await shot('8-letter'); await page.getByRole('button', { name: 'Save with the claim' }).click(); await page.waitForURL(/claims\/SC-1024$/); await has('Letter saved');
+    for (const s of ['SC-1024', '₹6,000', 'clause 2.1', 'Asha Kumar']) assert.ok(t.includes(s), 'letter lacks ' + s);
+    await page.getByLabel(/Gloves and masks/).check(); await page.waitForFunction(() => document.querySelector('#letter').value.includes('5.7')); await shot('8-letter');
+    await page.getByRole('button', { name: 'Save with the claim' }).click(); await page.waitForURL(/claims\/SC-1024$/); await has('Letter saved');
+    await page.goto(base + '/#/app/claims/SC-1031/letter'); await page.waitForFunction(() => /when to expect a decision/.test(document.querySelector('#letter')?.value)); await page.goto(base + '/#/app/claims/SC-0987'); await has('Paid in full');
   });
-  if (!withAI) await task('Other pages open and fit', async () => { await page.goto(base + '/#/app/estimate'); await page.getByRole('heading', { name: 'Read my bill' }).waitFor(); await shot('9-bill'); await page.goto(base + '/#/app/settings'); await has('Large text'); await shot('9-settings');
-    if (size === 'desktop') { await page.getByRole('button', { name: 'Dark' }).click(); await page.goto(base + '/#/app/claims/SC-1024'); await has('Why some'); await shot('9-dark'); } });
+  if (!withAI) await task('Other pages open and fit', async () => { await page.goto(base + '/#/app/estimate'); await page.getByRole('heading', { name: 'What will I pay?' }).waitFor(); await has('₹66,000'); await page.getByLabel('Room rent per day').fill('4000'); await page.getByRole('button', { name: 'Calculate estimate' }).click(); await has('₹9,000'); await shot('9-estimate'); await page.goto(base + '/#/app/settings'); await has('Large text'); await shot('9-settings');
+    if (size === 'desktop') { await page.getByRole('button', { name: 'Dark' }).click(); await page.goto(base + '/#/app/claims/SC-1024'); await has('Why wasn’t this'); await shot('9-dark'); await home(); await has('Welcome back'); await shot('9-dark-home'); await page.goto(base + '/#/app/cover'); await has('Clause 3.4'); await shot('9-dark-cover'); } });
   if (errors.length) { failed++; console.log('FAIL page errors:', errors.slice(0, 3)); }
   await ctx.close();
 }

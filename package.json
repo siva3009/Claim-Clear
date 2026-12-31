@@ -9,18 +9,31 @@
     "preview": "vite preview",
     "test": "node --test tests/policy.test.js tests/ai.test.js",
     "test:tasks": "node tests/tasks.e2e.mjs",
-    "ai-check": "node tests/ai-check.mjs"
+    "ai-check": "node tests/ai-check.mjs",
+    "start": "node server.mjs",
+    "test:server": "node --test tests/server.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^6.0.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "lucide-react": "^1.97.0",
+    "pdfjs-dist": "^5.7.284",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "tailwindcss": "^4.3.5",
+    "tesseract.js": "^6.0.1",
+    "tesseract.js-core": "^6.1.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
     "playwright-core": "^1.66.1",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

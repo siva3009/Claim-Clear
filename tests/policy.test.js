@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { billToCosts } from '../src/lib/ai.js';
+import { readText } from '../src/lib/billText.js';
 import { estimate, costErrors, findClause, coverUsed, EXAMPLE_COSTS, BLANK_COSTS } from '../src/lib/policy.js';
 
 test('example bill: 81,000 billed, 66,000 insurer, 15,000 patient', () => {
@@ -35,4 +37,9 @@ test('questions match the right clause', () => {
 });
 test('only claims in this policy year use up cover', () => {
   assert.equal(coverUsed([{ discharged: '2026-12-18', insurer: 66000 }, { discharged: '2025-08-09', insurer: 28000 }]), 66000);
+});
+test('dental is not paid', () => assert.equal(estimate({ kind: 'dental', surgery: 9000 }).you, 9000));
+test('words on a bill become costs', () => {
+  const r = billToCosts(readText('Sample City Hospital\nBill no: B-2044  Date: 05/12/2026\nDate of discharge: 05 Dec 2026\nRoom rent (3 days) 18,000\nAppendix surgery 60,000\nGloves and masks 3,000\nMedicines 2,000\nTotal 83,000'));
+  assert.deepEqual([r.costs.roomRate, r.costs.roomDays, r.costs.surgery, r.costs.consumables, r.costs.others, r.mismatch, r.discharged], ['6000', '3', '60000', '3000', [{ name: 'Medicines', amount: 2000 }], false, '2026-12-05']);
 });

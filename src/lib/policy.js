@@ -10,16 +10,16 @@ const num = v => Math.max(0, Math.round(Number(v) || 0));
 
 // words: used to match a typed question to a clause when AI is not connected.
 export const CLAUSES = [
-  { id: '2.1', short: `Yes, up to ${money(LIMITS.roomDay)} a day`, group: 'Hospital stay', title: 'Room rent', status: 'partly', text: `Room rent: up to ${money(LIMITS.roomDay)} a day. The patient pays the difference.`, plain: `If your room costs ${money(6000)} a day, the plan pays ${money(4000)} and you pay ${money(2000)} for each day.`, words: ['room', 'rent', 'bed', 'ward', 'nursing'] },
-  { id: '2.2', short: `Yes, up to ${money(LIMITS.icuDay)} a day`, group: 'Hospital stay', title: 'ICU', status: 'partly', text: `ICU: up to ${money(LIMITS.icuDay)} a day. The patient pays the difference.`, plain: 'Intensive care has its own daily limit, higher than a normal room.', words: ['icu', 'intensive', 'critical', 'ventilator'] },
-  { id: '2.6', short: `Yes, up to ${money(LIMITS.ambulance)} for each stay`, group: 'Hospital stay', title: 'Ambulance', status: 'partly', text: `Ambulance: up to ${money(LIMITS.ambulance)} per admission.`, plain: 'One limit for each hospital stay, not for each trip.', words: ['ambulance', 'transport'] },
-  { id: '3.1', short: `Yes, and you pay ${LIMITS.copay}% of it`, group: 'Treatment', title: 'Surgery', status: 'partly', text: `Surgery needing admission is covered with a ${LIMITS.copay}% co-pay.`, plain: `You pay ${LIMITS.copay}% of the surgery cost. The plan pays the rest.`, words: ['surgery', 'operation', 'appendix', 'knee', 'hernia', 'co-pay', 'copay', 'bypass', 'replacement', 'operate'] },
-  { id: '3.4', short: `Yes, up to ${money(LIMITS.cataractEye)} for each eye`, group: 'Treatment', title: 'Cataract surgery', status: 'partly', text: `Cataract surgery: up to ${money(LIMITS.cataractEye)} per eye.`, plain: 'You pay anything above the limit for each eye.', words: ['cataract', 'eye', 'lens'] },
-  { id: '4.1', short: 'Get approval before a planned stay', group: 'Rules to follow', title: 'Pre-authorisation', status: 'info', text: 'Pre-authorisation: needed before planned admission.', plain: 'Ask the insurer for approval before a planned hospital stay.', words: ['pre-authorisation', 'preauthorisation', 'authorisation', 'approval', 'planned', 'permission', 'pre-auth'] },
-  { id: '4.3', short: `Send it within ${LIMITS.claimDays} days of leaving hospital`, group: 'Rules to follow', title: 'Time to claim', status: 'info', text: `Claims must be sent within ${LIMITS.claimDays} days of discharge.`, plain: 'Count from the day you leave the hospital.', words: ['submit', 'deadline', 'when', 'days', 'late', 'discharge', 'send', 'how long', 'last date'] },
-  { id: '5.2', short: 'No, unless an accident caused it', group: 'Not covered', title: 'Dental', status: 'not', text: 'Dental: not covered unless caused by an accident.', plain: 'Fillings, cleaning and braces are your own cost.', words: ['dental', 'dentist', 'tooth', 'teeth', 'filling', 'braces', 'root canal'] },
-  { id: '5.7', short: 'No, you pay for these', group: 'Not covered', title: 'Gloves, masks and other consumables', status: 'not', text: 'Consumables such as gloves and masks: not covered.', plain: 'Hospitals list these separately. You pay for all of them.', words: ['consumable', 'glove', 'mask', 'syringe', 'ppe', 'cotton', 'disposable'] },
-  { id: '6.1', short: 'Yes, after 3 years in the plan', group: 'Rules to follow', title: 'Earlier illness', status: 'info', text: 'Pre-existing conditions are covered after 3 years.', plain: 'An illness you had before joining is covered once you complete 3 years in the plan.', words: ['pre-existing', 'preexisting', 'existing', 'diabetes', 'earlier', 'illness', 'condition', 'waiting period', 'years', 'blood pressure', 'asthma', 'thyroid'] },
+  { id: '2.1', label: 'Partly covered', short: `Yes, up to ${money(LIMITS.roomDay)} a day`, group: 'Hospital stay', title: 'Room rent', status: 'partly', text: `Room rent: up to ${money(LIMITS.roomDay)} a day. The patient pays the difference.`, plain: `If your room costs ${money(6000)} a day, the plan pays ${money(4000)} and you pay ${money(2000)} for each day.`, words: ['room', 'rent', 'bed', 'ward', 'nursing'] },
+  { id: '2.2', label: 'Partly covered', short: `Yes, up to ${money(LIMITS.icuDay)} a day`, group: 'Hospital stay', title: 'ICU', status: 'partly', text: `ICU: up to ${money(LIMITS.icuDay)} a day. The patient pays the difference.`, plain: 'Intensive care has its own daily limit, higher than a normal room.', words: ['icu', 'intensive', 'critical', 'ventilator'] },
+  { id: '2.6', label: 'Partly covered', short: `Yes, up to ${money(LIMITS.ambulance)} for each stay`, group: 'Hospital stay', title: 'Ambulance', status: 'partly', text: `Ambulance: up to ${money(LIMITS.ambulance)} per admission.`, plain: 'One limit for each hospital stay, not for each trip.', words: ['ambulance', 'transport'] },
+  { id: '3.1', label: 'Partly covered', short: `Yes, and you pay ${LIMITS.copay}% of it`, group: 'Treatment', title: 'Surgery', status: 'partly', text: `Surgery needing admission is covered with a ${LIMITS.copay}% co-pay.`, plain: `You pay ${LIMITS.copay}% of the surgery cost. The plan pays the rest.`, words: ['surgery', 'operation', 'appendix', 'knee', 'hernia', 'co-pay', 'copay', 'bypass', 'replacement', 'operate'] },
+  { id: '3.4', label: 'Partly covered', short: `Yes, up to ${money(LIMITS.cataractEye)} for each eye`, group: 'Treatment', title: 'Cataract surgery', status: 'partly', text: `Cataract surgery: up to ${money(LIMITS.cataractEye)} per eye.`, plain: 'You pay anything above the limit for each eye.', words: ['cataract', 'eye', 'lens'] },
+  { id: '4.1', label: 'Approval needed', short: 'Get approval before a planned stay', group: 'Rules to follow', title: 'Planned admission', status: 'info', text: 'Pre-authorisation: needed before planned admission.', plain: 'Ask the insurer for approval before a planned hospital stay.', words: ['pre-authorisation', 'preauthorisation', 'authorisation', 'approval', 'planned', 'permission', 'pre-auth'] },
+  { id: '4.3', label: '30 days', short: `Send it within ${LIMITS.claimDays} days of leaving hospital`, group: 'Rules to follow', title: 'Claim deadline', status: 'info', text: `Claims must be sent within ${LIMITS.claimDays} days of discharge.`, plain: 'Count from the day you leave the hospital.', words: ['submit', 'deadline', 'when', 'days', 'late', 'discharge', 'send', 'how long', 'last date'] },
+  { id: '5.2', label: 'Not covered', short: 'No, unless an accident caused it', group: 'Not covered', title: 'Dental treatment', status: 'not', text: 'Dental: not covered unless caused by an accident.', plain: 'Fillings, cleaning and braces are your own cost.', words: ['dental', 'dentist', 'tooth', 'teeth', 'filling', 'braces', 'root canal'] },
+  { id: '5.7', label: 'Not covered', short: 'No, you pay for these', group: 'Not covered', title: 'Gloves and masks', status: 'not', text: 'Consumables such as gloves and masks: not covered.', plain: 'Hospitals list these separately. You pay for all of them.', words: ['consumable', 'glove', 'mask', 'syringe', 'ppe', 'cotton', 'disposable'] },
+  { id: '6.1', label: 'Covered after 3 years', short: 'Yes, after 3 years in the plan', group: 'Rules to follow', title: 'Earlier illness', status: 'info', text: 'Pre-existing conditions are covered after 3 years.', plain: 'An illness you had before joining is covered once you complete 3 years in the plan.', words: ['pre-existing', 'preexisting', 'existing', 'diabetes', 'earlier', 'illness', 'condition', 'waiting period', 'years', 'blood pressure', 'asthma', 'thyroid'] },
 ];
 export const clause = id => CLAUSES.find(c => c.id === id);
 
@@ -48,7 +48,8 @@ export function estimate(costs, left = LIMITS.sum) {
   if (e.kind === 'cataract') {
     const cap = LIMITS.cataractEye * e.eyes;
     add('surgery', `Cataract surgery (${e.eyes === 1 ? '1 eye' : '2 eyes'})`, op, Math.min(op, cap), '3.4', op > cap ? `The plan pays up to ${money(cap)}.` : 'Within the limit.');
-  } else add('surgery', 'Surgery', op, op * (100 - LIMITS.copay) / 100, '3.1', `Your ${LIMITS.copay}% share is called a co-pay.`);
+  } else if (e.kind === 'dental') add('surgery', 'Dental treatment', op, 0, '5.2', 'The plan pays for dental only after an accident.');
+  else add('surgery', 'Surgery', op, op * (100 - LIMITS.copay) / 100, '3.1', `Your ${LIMITS.copay}% share is called a co-pay.`);
   add('consumables', 'Gloves and masks', num(e.consumables), 0, '5.7', 'The plan does not pay for these.');
   const amb = num(e.ambulance);
   add('ambulance', 'Ambulance', amb, Math.min(amb, LIMITS.ambulance), '2.6', amb > LIMITS.ambulance ? `The plan pays up to ${money(LIMITS.ambulance)}.` : 'Within the limit.');
@@ -71,7 +72,8 @@ export function costErrors(e) {
 }
 
 export const inPolicyYear = date => date >= POLICY_YEAR.from && date <= POLICY_YEAR.to;
-export const coverUsed = claims => claims.filter(c => inPolicyYear(c.discharged)).reduce((s, c) => s + c.insurer, 0);
+// A claim uses up cover once the insurer has approved it.
+export const coverUsed = claims => claims.filter(c => inPolicyYear(c.discharged) && !(c.stage < 2)).reduce((s, c) => s + c.insurer, 0);
 
 // Word matching, not AI. Used until the backend answers questions.
 export function findClause(question) {
