@@ -71,6 +71,13 @@ export function costErrors(e) {
   return out;
 }
 
+// Days left to send a claim (clause 4.3). Below 0 means the last day has passed. Dates are YYYY-MM-DD.
+export function deadline(discharged, today) {
+  const at = Date.parse(discharged); if (Number.isNaN(at) || discharged > today) return null;
+  const left = LIMITS.claimDays - Math.round((Date.parse(today) - at) / 864e5);
+  return { left, last: new Date(at + LIMITS.claimDays * 864e5).toISOString().slice(0, 10), text: left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} left to submit this claim.` : left === 0 ? 'Today is the last day to submit this claim.' : `The ${LIMITS.claimDays} days to submit this claim have ended.` };
+}
+
 export const inPolicyYear = date => date >= POLICY_YEAR.from && date <= POLICY_YEAR.to;
 // A claim uses up cover once the insurer has approved it.
 export const coverUsed = claims => claims.filter(c => inPolicyYear(c.discharged) && !(c.stage < 2)).reduce((s, c) => s + c.insurer, 0);

@@ -77,6 +77,12 @@ Questions and bill photos go to Google's Gemini API, so use only made-up data.
 
 This is prompt-based AI. It is not a trained model and not RAG.
 
+## Papers, deadline and unfinished claims
+
+Papers added to a claim are saved in the database and open only for the account that added them. The server checks that each file really is a PDF, JPG or PNG. PDFs can be 4 MB, and larger photos are made smaller first. An account can hold 25 MB. The owner of the database can still see what is stored, so use made-up papers.
+
+After you enter the date you left hospital, the page counts down the 30 days in clause 4.3. A claim you have not sent is kept, and Home and Notifications show the days left. There are no email or phone reminders.
+
 ## Tamil and read aloud
 
 Settings has a language choice for the My cover page: English or Tamil. The menu and the other pages stay in English. The Tamil wording is written in advance in `src/lib/tamil.js`. It was drafted with AI help. In Tamil, the AI only picks the clause, and the page shows the prepared wording for it.
@@ -85,7 +91,7 @@ Settings has a language choice for the My cover page: English or Tamil. The menu
 
 ## What is not done
 
-Papers are not uploaded: only their file names are saved. There is no email check or password reset. On 31 December 2026 the live AI was asked the 20 cover questions and gave the expected clause, or said it was not sure, each time. Seven first tries were stopped by Google's limits and were asked again. It read all five sample bills in `public/sample-bills` after one fix. An automatic check (axe-core) found no contrast or labelling faults on ten pages, in light, dark and high contrast, and at 200% zoom. A person has not tested it with a screen reader. The site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
+There is no email check or password reset. On 31 December 2026 the live AI was asked the 20 cover questions and gave the expected clause, or said it was not sure, each time. Seven first tries were stopped by Google's limits and were asked again. It read all five sample bills in `public/sample-bills` after one fix. An automatic check (axe-core) found no contrast or labelling faults on ten pages, in light, dark and high contrast, and at 200% zoom. A person has not tested it with a screen reader. The site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
 
 ## Credits
 

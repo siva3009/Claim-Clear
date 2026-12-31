@@ -60,3 +60,12 @@ export function shrink(canvas) {
   c.width = canvas.width * k; c.height = canvas.height * k; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .82).split(',')[1];
 }
+// Makes a large photo smaller before it is saved. PDFs and small photos stay as they are.
+export async function compact(file) {
+  if (file.type === 'application/pdf' || file.size < 1048576) return file;
+  let img; try { img = await createImageBitmap(file); } catch { throw new Error(`We could not open ${file.name}. Choose another photo.`); }
+  const k = Math.min(1, 2400 / Math.max(img.width, img.height)), c = document.createElement('canvas'), ctx = c.getContext('2d');
+  c.width = img.width * k; c.height = img.height * k; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', .85));
+  return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+}

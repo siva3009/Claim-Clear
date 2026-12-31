@@ -25,6 +25,7 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['pho
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${n} scrolls sideways by ${over}px`); };
   const task = async (name, fn) => { const label = `${size}, AI ${withAI ? 'stand-in' : 'off'}: ${name}`; try { await fn(); console.log('PASS', label); } catch (e) { failed++; console.log('FAIL', label, '\n    ', e.message.split('\n').slice(0, 6).join('\n     ')); } };
   const has = t => page.getByText(t).first().waitFor();
+  const ago = n => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const home = () => page.goto(base + '/#/app');
 
   await page.goto(base); await shot('0-landing'); await page.getByRole('link', { name: 'Sign in' }).click(); await shot('0-signin');
@@ -49,12 +50,16 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['pho
     if (withAI) { await page.getByLabel('Choose your bill').setInputFiles({ name: 'bill.png', mimeType: 'image/png', buffer: await page.screenshot() }); await has('Bill read by AI'); await has('does not mention these');
       await page.getByRole('button', { name: 'Continue' }).click(); await has('Enter the hospital'); await page.getByLabel('Hospital', { exact: true }).fill('Sample City Hospital'); const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10); await page.getByLabel('Date of treatment').fill(d(8)); await page.getByLabel('Date you left hospital').fill(d(5)); }
     else await page.getByRole('button', { name: 'Try a sample bill' }).click();
-    await shot('4-claim-check'); await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Submit claim' }).click(); await has('Missing documents: Discharge summary, ID proof'); await shot('5-claim-papers');
-    for (const n of ['Discharge summary', 'ID proof']) await page.getByLabel('Add ' + n).setInputFiles({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    await has('25 days left to submit this claim.'); await shot('4-claim-check');
+    await page.getByLabel('Date you left hospital').fill(ago(27)); await has('3 days left'); await page.waitForTimeout(900);
+    await home(); await has('You have an unfinished claim for appendix surgery.'); await has('3 days left'); await shot('4-home-unfinished'); await page.getByRole('button', { name: 'Notifications' }).click(); await page.getByRole('dialog').getByText('You have an unfinished claim. 3 days left').waitFor(); await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('link', { name: 'Continue this claim' }).click(); await page.getByLabel('Date you left hospital').fill(ago(40)); await has('The 30 days to submit this claim have ended.'); await page.getByLabel('Date of treatment').fill(ago(8)); await page.getByLabel('Date you left hospital').fill(ago(5)); await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Submit claim' }).click(); await has('Missing documents: Discharge summary, Final bill, ID proof'); await shot('5-claim-papers');
+    for (const n of ['Discharge summary', 'Final bill', 'ID proof']) await page.getByLabel('Add ' + n).setInputFiles({ name: n + '.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + n) });
     await page.getByLabel('These details match my bill.').check(); await page.getByRole('button', { name: 'Submit claim' }).click(); await has('Claim submitted'); await has('SC-1032'); await shot('5-claim-done');
-    await page.getByRole('link', { name: 'Track my claim' }).click(); await has('Not decided yet.'); await has('ID proof.pdf'); await has(withAI ? '₹17,000' : '₹15,000'); await shot('5-claim-new');
+    await page.getByRole('link', { name: 'Track my claim' }).click(); await has('Not decided yet.'); await has('ID proof.pdf'); if (BASE) { const href = await page.getByRole('link', { name: /ID proof\.pdf/ }).getAttribute('href'); assert.equal(await page.evaluate(u => fetch(u).then(r => r.text()), href), '%PDF-1.4 ID proof'); } await has(withAI ? '₹17,000' : '₹15,000'); await shot('5-claim-new');
   });
+  await task('Help explains the insurance words', async () => { await home(); await has('Welcome back'); assert.equal(await page.getByText('unfinished claim').count(), 0, 'the sent claim still shows as unfinished'); if (size === 'phone') { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Help' }).click(); } else await page.getByRole('button', { name: 'Help' }).click(); await has('What is the sum insured?'); await has('What is pre-authorisation?'); if (SHOTS && !withAI) { await page.waitForTimeout(250); await page.screenshot({ path: `${SHOTS}/${size}-11-help.png` }); } await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click(); });
   await task('Find why money was not paid', async () => {
     await home(); await page.getByRole('link', { name: /Track a claim/ }).click(); await page.getByRole('heading', { name: 'My claims' }).waitFor(); await shot('6-claims'); await page.getByRole('link', { name: /SC-1024/ }).click();
     await has('Why wasn’t this paid?'); await has('₹15,000'); await has('The plan pays up to ₹4,000 a day.'); await has('The plan does not pay for these.');

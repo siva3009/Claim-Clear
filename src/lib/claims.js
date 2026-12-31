@@ -21,7 +21,7 @@ export function buildClaim(body, claims, left, today) {
   const r = estimate(costs, left), discharged = String(body.discharged || '');
   if (!r.billed) throw new Error('Enter at least one cost.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(discharged) || Number.isNaN(Date.parse(discharged))) throw new Error('Choose the date you left hospital.');
-  const documents = DOCS.map(name => ({ name, file: text(body.documents?.find(d => d?.name === name)?.file, name) }));
+  const documents = DOCS.map(name => { const d = body.documents?.find(x => x?.name === name); return { name, file: text(d?.file, name), id: typeof d?.id === 'string' ? d.id : null }; }); // id: the saved file, if there is one
   return { id: 'SC-' + (Math.max(1000, ...claims.map(c => +c.id.slice(3))) + 1), treatment: text(body.treatment, 'Treatment'), hospital: text(body.hospital, 'Hospital'), discharged, submitted: today, dates: [today, today], stage: 1, costs, lines: r.lines, billed: r.billed, insurer: r.insurer, you: r.you, documents, letters: [] };
 }
 export const PLAN = { name: 'Essential Plus', number: 'CC-481920', sum: LIMITS.sum };

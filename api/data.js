@@ -28,18 +28,21 @@ const derive = promisify(scrypt), sha = t => createHash('sha256').update(t).dige
 const hash = async (p, salt = randomBytes(16).toString('hex')) => `${salt}:${(await derive(p, salt, 64)).toString('hex')}`;
 const same = async (p, saved) => { const now = await hash(p, saved.split(':')[0]); return now.length === saved.length && timingSafeEqual(Buffer.from(now), Buffer.from(saved)); };
 const ai = async (task, input) => { if (!process.env.GEMINI_API_KEY) throw new Error('AI is not connected.'); return parse(await gemini(task, input)); };
+// The first bytes show what a file really is, whatever its name says.
+const MB = 1048576, FILE_MAX = 4 * MB, USER_MAX = 25 * MB, ALL_MAX = 300 * MB; // the free database holds 512 MB
+const kind = b => b.subarray(0, 5).toString('latin1') === '%PDF-' ? 'application/pdf' : b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'image/png' : b.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'image/jpeg' : null;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 async function insert(q, user, c) {
   await q('insert into claims (user_id,id,treatment,hospital,discharged,submitted,stage,dates,costs,billed,insurer,you) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [user, c.id, c.treatment, c.hospital, c.discharged, c.submitted, c.stage, JSON.stringify(c.dates), JSON.stringify(c.costs), c.billed, c.insurer, c.you]);
   for (const [i, l] of c.lines.entries()) await q('insert into claim_lines values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [user, c.id, i, l.key, l.name, l.billed, l.paid, l.you, l.clause, l.why]);
-  for (const [i, d] of c.documents.entries()) await q('insert into documents values ($1,$2,$3,$4,$5)', [user, c.id, i, d.name, d.file]);
+  for (const [i, d] of c.documents.entries()) await q('insert into documents (user_id,claim_id,position,name,file,file_id) values ($1,$2,$3,$4,$5,$6)', [user, c.id, i, d.name, d.file, d.id || null]);
 }
 const samples = async (q, user) => { for (const c of sampleClaims().reverse()) await insert(q, user, c); };
 // Every read asks for one user's rows, so nobody can open another person's claim.
 const claimsOf = (q, user, id = null) => q(`select c.id, c.treatment, c.hospital, c.discharged, c.submitted, c.stage, c.dates, c.costs, c.billed, c.insurer, c.you,
   (select coalesce(jsonb_agg(jsonb_build_object('key', l.key, 'name', l.name, 'billed', l.billed, 'paid', l.paid, 'you', l.you, 'clause', l.clause, 'why', l.why) order by l.position), '[]') from claim_lines l where l.user_id = c.user_id and l.claim_id = c.id) as lines,
-  (select coalesce(jsonb_agg(jsonb_build_object('name', d.name, 'file', d.file) order by d.position), '[]') from documents d where d.user_id = c.user_id and d.claim_id = c.id) as documents,
+  (select coalesce(jsonb_agg(jsonb_build_object('name', d.name, 'file', d.file, 'id', d.file_id) order by d.position), '[]') from documents d where d.user_id = c.user_id and d.claim_id = c.id) as documents,
   (select coalesce(jsonb_agg(jsonb_build_object('text', t.text, 'date', t.date) order by t.id desc), '[]') from letters t where t.user_id = c.user_id and t.claim_id = c.id) as letters
   from claims c where c.user_id = $1 and ($2::text is null or c.id = $2) order by c.added desc`, [user, id]);
 const one = async (q, user, id) => (await claimsOf(q, user, id))[0] || (() => { throw new Bad('We could not find that claim.', 404); })();
@@ -94,7 +97,27 @@ async function handle(req, res) {
       await q('select id from users where id = $1 for update', [me.id]); // one new claim at a time, so numbers never clash
       const x = await left(q); let c; try { c = buildClaim(b, x.all, x.left, today()); } catch (e) { throw new Bad(e.message); }
       if (c.discharged > today()) throw new Bad('The date you left hospital is in the future.');
-      await insert(q, me.id, c); return c; });
+      const ids = [...new Set(c.documents.map(d => d.id).filter(Boolean))];
+      if (ids.length && (await q('select id from files where user_id = $1 and id = any($2) for share', [me.id, ids])).length < ids.length) throw new Bad('A paper was not saved. Add it again.');
+      await insert(q, me.id, c); await q('delete from drafts where user_id = $1', [me.id]); return c; });
+    case 'POST /files': {
+      const data = req.body, type = Buffer.isBuffer(data) && kind(data); if (!type) throw new Bad('This is not a PDF, JPG or PNG file.');
+      if (data.length > FILE_MAX) throw new Bad('This file is over 4 MB. Choose a smaller one.', 413);
+      let name = 'paper'; try { name = decodeURIComponent(req.headers['x-file-name'] || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 120) || name; } catch { /* keep the plain name */ }
+      return tx(async q => {
+        await q('select id from users where id = $1 for update', [me.id]);
+        await q("delete from files f where created_at < now() - interval '1 day' and not exists (select 1 from documents d where d.file_id = f.id)"); // papers whose claim was never sent
+        const [n] = await q('select coalesce(sum(size), 0)::float8 as total, coalesce(sum(size) filter (where user_id = $1), 0)::float8 as mine from files', [me.id]);
+        if (n.mine + data.length > USER_MAX) throw new Bad('Your account can hold 25 MB of papers, and this one does not fit.');
+        if (n.total + data.length > ALL_MAX) throw new Bad('The demo has no room for more papers. Use the sample documents.', 507);
+        const id = randomBytes(16).toString('hex'); await q('insert into files (id, user_id, name, type, size, data) values ($1, $2, $3, $4, $5, $6)', [id, me.id, name, type, data.length, data]); return { id }; }); }
+    case 'GET /files/:id': {
+      const [f] = await run('select name, type, data from files where user_id = $1 and id = $2', [me.id, id]); if (!f) throw new Bad('We could not find that paper.', 404);
+      for (const [k, v] of [['Content-Type', f.type], ['X-Content-Type-Options', 'nosniff'], ['Cross-Origin-Resource-Policy', 'same-origin'], ['Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.name.toWellFormed()).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))}`]]) res.setHeader(k, v);
+      return f.data; }
+    case 'GET /draft': return (await run('select data from drafts where user_id = $1', [me.id]))[0]?.data;
+    case 'PUT /draft': { const data = JSON.stringify(b); if (data.length > 20000) throw new Bad('This claim is too long to save.'); await run('insert into drafts values ($1, $2) on conflict (user_id) do update set data = excluded.data', [me.id, data]); return b; }
+    case 'DELETE /draft': await run('delete from drafts where user_id = $1', [me.id]); return null;
     case 'GET /claims/:id': return one(run, me.id, id);
     case 'POST /claims/:id/advance': await run('update claims set stage = stage + 1, dates = dates || to_jsonb($3::text) where user_id = $1 and id = $2 and stage < 3', [me.id, id, today()]); return one(run, me.id, id);
     case 'POST /claims/:id/letters': { const text = String(b.text || '').trim().slice(0, 5000); if (!text) throw new Bad('The letter is empty.'); await one(run, me.id, id); await run('insert into letters (user_id, claim_id, text, date) values ($1, $2, $3, $4)', [me.id, id, text, today()]); return one(run, me.id, id); }
@@ -103,7 +126,7 @@ async function handle(req, res) {
     case 'POST /questions': { const text = String(b.text || '').trim().slice(0, 300); if (!text) throw new Bad('Type a question.'); const a = await answer(text, ai);
       await run('insert into questions (user_id, text, clause, answer, by) values ($1, $2, $3, $4, $5) on conflict (user_id, text) do update set clause = excluded.clause, answer = excluded.answer, by = excluded.by, asked_at = clock_timestamp()', [me.id, text, a.clause, a.answer, a.by]); return questions(me.id); }
     case 'DELETE /questions': await run('delete from questions where user_id = $1', [me.id]); return [];
-    case 'POST /reset': return tx(async q => { await q('delete from claims where user_id = $1', [me.id]); await q('delete from questions where user_id = $1', [me.id]); await samples(q, me.id); return null; });
+    case 'POST /reset': return tx(async q => { await q('delete from claims where user_id = $1', [me.id]); for (const t of ['files', 'drafts', 'questions']) await q(`delete from ${t} where user_id = $1`, [me.id]); await samples(q, me.id); return null; });
     default: throw new Bad('Unknown request.', 404);
   }
 }
@@ -111,7 +134,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!pool) return res.status(501).json({ error: 'DATABASE_URL is not set' });
   // Pages on other sites cannot send this content type without permission, which this server never gives.
-  if (req.method !== 'GET' && !String(req.headers['content-type']).includes('application/json')) return res.status(415).json({ error: 'JSON only' });
-  try { await setup(); res.status(200).json(await handle(req, res) ?? null); }
+  const type = req.method === 'POST' && req.query?.path === '/files' ? 'application/octet-stream' : 'application/json';
+  if (req.method !== 'GET' && !String(req.headers['content-type']).includes(type)) return res.status(415).json({ error: `Send ${type}` });
+  try { await setup(); const out = await handle(req, res); if (Buffer.isBuffer(out)) res.status(200).end(out); else res.status(200).json(out ?? null); }
   catch (e) { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong. Try again.' }); }
 }

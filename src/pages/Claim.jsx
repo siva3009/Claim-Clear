@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Check, Clock3, FileText, Mail, PenLine, Printer, ReceiptText } from 'lucide-react';
 import art from '../assets/tracker.svg';
 import { CardHead, Clause, day, Loading, Note, Page, PlanAndYou, Split, Status } from '../components/ui.jsx';
-import { request } from '../lib/api.js';
+import { fileUrl, request } from '../lib/api.js';
 import { money } from '../lib/policy.js';
 import { useLoad } from '../lib/store.jsx';
 
@@ -19,7 +19,7 @@ export default function Claim() {
           <span className={`z-1 grid size-8 shrink-0 place-items-center rounded-full ${done ? (i === 3 ? 'bg-[#0f7b5f] text-white' : 'bg-primary text-white') : now ? 'bg-soft text-link' : 'border-2 border-rule text-muted'}`}>{done ? <Check size={19} strokeWidth={3} /> : now ? <Clock3 size={20} /> : i + 1}</span>
           <div className="flex-1"><div className="flex flex-wrap items-center justify-between gap-x-2"><h3 className="text-lg leading-8 font-semibold">{label}</h3>{c.dates?.[i] && <span className="text-[0.9375rem] text-muted">{day(c.dates[i])}</span>}</div><p className="leading-snug text-muted">{now && 'You are here. '}{text}</p></div></li>; })}</ol>
         {!paid && <button className="textlink no-print mt-4" onClick={async () => set(await request('POST', `/claims/${id}/advance`))}>Show next stage (demo)</button>}</section>
-        <section className="card"><CardHead icon={FileText}>Papers sent</CardHead><ul className="mt-4 divide-y divide-rule">{c.documents.map(d => <li key={d.name} className="flex flex-wrap justify-between gap-x-3 py-3"><span className="font-medium">{d.name}</span><span className="text-muted [overflow-wrap:anywhere]">{d.file}</span></li>)}</ul>
+        <section className="card"><CardHead icon={FileText}>Papers sent</CardHead><ul className="mt-4 divide-y divide-rule">{c.documents.map(d => <li key={d.name} className="flex flex-wrap justify-between gap-x-3 py-3"><span className="font-medium">{d.name}</span>{d.id ? <a className="font-medium text-link [overflow-wrap:anywhere] hover:underline" href={fileUrl(d.id)} target="_blank" rel="noreferrer">{d.file}<span className="sr-only"> (opens in a new tab)</span></a> : <span className="text-muted [overflow-wrap:anywhere]">{d.file}</span>}</li>)}</ul>
           {c.letters.map((l, i) => <details key={i} className="mt-2"><summary className="cursor-pointer py-2 font-medium text-link">Letter saved {day(l.date)}</summary><p className="rounded-xl bg-tint p-4 whitespace-pre-wrap">{l.text}</p></details>)}</section></div>
       <section className="card"><CardHead icon={ReceiptText}>Payment summary</CardHead>
         {paid ? <><dl className="mt-6 mb-5 flex flex-wrap justify-between gap-2 text-[0.9375rem] font-medium sm:text-lg">{[['Claimed', c.billed, ''], ['Plan paid', c.insurer, 'text-plan'], ['Not paid', c.you, '']].map(([k, v, look], i) => <div key={k} className={look}><dt>{k}</dt><dd className={`mt-1 text-[1.375rem] leading-tight font-semibold tracking-tight sm:text-[2.125rem] ${i === 2 && v ? 'mark' : ''}`}>{money(v)}</dd></div>)}</dl><Split plan={c.insurer} you={c.you} /></>

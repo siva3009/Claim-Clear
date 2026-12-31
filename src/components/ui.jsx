@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Check, ChevronDown, CircleCheck, Info, TriangleAlert } from 'lucide-react';
-import { clause, money } from '../lib/policy.js';
+import { clause, deadline, money } from '../lib/policy.js';
 
 export const Logo = () => <span className="grid size-9 place-items-center rounded-[0.7rem] bg-[#3b3bd6]"><Check strokeWidth={4} className="text-white" /></span>;
 export const Brand = ({ to = '/app' }) => <Link to={to} className="flex items-center gap-2 text-[1.625rem] font-bold tracking-tight text-link md:text-[1.875rem]"><Logo />ClaimClear</Link>;
@@ -23,6 +23,13 @@ export const Status = ({ stage, big }) => <span className={`inline-flex items-ce
 
 const TONES = { '': [Info, 'bg-tint'], warn: [TriangleAlert, 'bg-warnsoft text-warn'], bad: [TriangleAlert, 'bg-badsoft text-bad'], ok: [CircleCheck, 'bg-oksoft text-ok'] };
 export function Note({ tone = '', children, ...rest }) { const [Icon, look] = TONES[tone]; return <div className={`flex gap-3 rounded-xl p-4 text-[1.0625rem] leading-snug ${look}`} {...rest}><Icon size={21} className="mt-0.5" /><div className="min-w-0">{children}</div></div>; }
+
+export const iso = (back = 0) => { const d = new Date(Date.now() - back * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Counts down the days left to send a claim. Amber in the last week.
+export function Countdown({ discharged, children, ...rest }) {
+  const d = deadline(discharged, iso()); if (!d && !children) return null;
+  return <Note tone={d && d.left <= 7 ? 'warn' : ''} {...rest}>{d && <><strong className="font-semibold">{d.text}</strong> {d.left < 0 ? `The last day was ${day(d.last)}, so the insurer may refuse it (clause 4.3).` : `The last day is ${day(d.last)} (clause 4.3).`}</>}{children}</Note>;
+}
 
 export function Field({ label, error, hint, rupee, className = '', ...rest }) {
   const id = useId();

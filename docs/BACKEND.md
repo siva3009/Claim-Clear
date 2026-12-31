@@ -20,6 +20,9 @@ Call them as `/api/data?path=/claims`. Errors come back as `{ "error": "Plain me
 | `GET /claims/:id` | | One claim |
 | `POST /claims/:id/letters` | `{ text }` | The claim with its letters |
 | `POST /letter-draft` | `{ claimId, line }` | `{ text, by }`. `by` is `ai` or `rules` |
+| `POST /files` | The file itself, as `application/octet-stream`, with its name in `X-File-Name` | `{ id }`. Send the id with the claim's `documents` |
+| `GET /files/:id` | | The file, only for the account that saved it |
+| `GET /draft`, `PUT /draft`, `DELETE /draft` | The unfinished claim (for `PUT`) | The unfinished claim, or `null` |
 | `GET /questions` | | List of `{ text, clause, answer, by }`, newest first |
 | `POST /questions` | `{ text }` | The whole list |
 | `DELETE /questions` | | `[]` |
@@ -27,7 +30,7 @@ Call them as `/api/data?path=/claims`. Errors come back as `{ "error": "Plain me
 | `GET /status` | | `{ database, ai }`, true or false. Needs no sign-in |
 | `POST /reset` | | `null`. Puts the sample claims back |
 
-A claim: `{ id, treatment, hospital, discharged, submitted, dates, stage, costs, lines, billed, insurer, you, documents: [{ name, file }], letters: [{ text, date }] }`. `stage` is 0 to 3: submitted, in review, approved, paid.
+A claim: `{ id, treatment, hospital, discharged, submitted, dates, stage, costs, lines, billed, insurer, you, documents: [{ name, file, id }], letters: [{ text, date }] }`. `stage` is 0 to 3: submitted, in review, approved, paid.
 
 ## Safety
 
@@ -36,6 +39,9 @@ A claim: `{ id, treatment, hospital, discharged, submitted, dates, stage, costs,
 - Passwords are hashed with scrypt and a random salt. Ten wrong tries lock an account for 15 minutes.
 - The session cookie is `HttpOnly`, `Secure` online and `SameSite=Lax`. The database keeps only its hash.
 - The sample button makes a separate sample person for each visitor, removed after 30 days.
+- Papers are kept in the database, not at a public link. The first bytes must be a PDF, JPG or PNG. Limits: 4 MB a file, 25 MB an account, 300 MB in all. Files whose claim was never sent are removed after a day, the next time anyone uploads.
+- Resetting the sample data also deletes the papers and the unfinished claim.
+- Papers are not encrypted separately, and the database owner can read them.
 - Use only made-up data. Real medical records need legal and security work first.
 
 ## Try it on your computer
@@ -48,4 +54,4 @@ BASE=http://localhost:3000 npm run test:server
 
 ## Next
 
-Upload the papers themselves, check email addresses, add a password reset, and limit how often the AI can be called.
+Check email addresses, add a password reset, and limit how often the AI can be called.

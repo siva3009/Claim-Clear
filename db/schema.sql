@@ -44,3 +44,15 @@ create table if not exists questions (
   asked_at timestamptz not null default clock_timestamp(),
   primary key (user_id, text)
 );
+-- The papers themselves. Every query also asks for user_id, so only the account that added a file can open it.
+create table if not exists files (
+  id text primary key, user_id bigint not null references users on delete cascade,
+  name text not null, type text not null, size integer not null, data bytea not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists files_user on files (user_id);
+alter table documents add column if not exists file_id text references files on delete set null;
+-- One unfinished claim for each person.
+create table if not exists drafts (
+  user_id bigint primary key references users on delete cascade, data jsonb not null
+);

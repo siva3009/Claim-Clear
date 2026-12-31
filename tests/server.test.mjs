@@ -39,3 +39,19 @@ test('ten wrong passwords lock the account', async () => {
   for (let i = 0; i < 10; i++) await a('POST', '/session', { email: e, password: 'wrong password' });
   assert.equal((await a('POST', '/session', { email: e, password: 'long enough 1' })).status, 429);
 });
+test('papers and the unfinished claim are private to one account', async () => {
+  const login = async () => { const r = await fetch(`${BASE}/api/data?path=/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"sample":true}' }); return r.headers.get('set-cookie').split(';')[0]; };
+  const a = await login(), b = await login(), api = (cookie, method, path, body, type = 'application/json') => fetch(`${BASE}/api/data?path=${path}`, { method, headers: { cookie, 'Content-Type': type, 'X-File-Name': encodeURIComponent('என் bill (1).pdf') }, body });
+  const put = (who, data, type = 'application/octet-stream') => api(who, 'POST', '/files', data, type), pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from([0, 255, 128, 10])]);
+  assert.equal((await put('', pdf)).status, 401); assert.equal((await put(a, '<script>')).status, 400); assert.equal((await put(a, pdf, 'text/plain')).status, 415);
+  assert.equal((await put(a, Buffer.concat([pdf, Buffer.alloc(4194304)]))).status, 413);
+  const { id } = await (await put(a, pdf)).json(), got = await api(a, 'GET', `/files/${id}`);
+  assert.deepEqual(Buffer.from(await got.arrayBuffer()), pdf); assert.equal(got.headers.get('content-type'), 'application/pdf'); assert.equal(got.headers.get('x-content-type-options'), 'nosniff'); assert.match(got.headers.get('content-disposition'), /%20bill%20%281%29\.pdf$/);
+  assert.equal((await api(b, 'GET', `/files/${id}`)).status, 404); assert.equal((await api('', 'GET', `/files/${id}`)).status, 401);
+  const body = JSON.stringify({ ...claim, documents: papers.map((d, i) => i ? d : { ...d, id }) });
+  assert.equal((await api(b, 'POST', '/claims', body)).status, 400, 'used another person\'s paper');
+  await api(a, 'PUT', '/draft', JSON.stringify({ hospital: 'H', discharged: '2026-12-26' })); assert.equal((await (await api(a, 'GET', '/draft')).json()).hospital, 'H'); assert.equal(await (await api(b, 'GET', '/draft')).json(), null);
+  await api(a, 'POST', '/claims', body); assert.equal((await (await api(a, 'GET', '/claims/SC-1032')).json()).documents[0].id, id); assert.equal(await (await api(a, 'GET', '/draft')).json(), null);
+  for (let i = 0; i < 6; i++) await put(a, Buffer.concat([pdf, Buffer.alloc(4000000)])); assert.equal((await put(a, Buffer.concat([pdf, Buffer.alloc(4000000)]))).status, 400, 'no limit for one account');
+  await api(a, 'POST', '/reset', '{}'); assert.equal((await api(a, 'GET', `/files/${id}`)).status, 404);
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billToCosts } from '../src/lib/ai.js';
 import { readText } from '../src/lib/billText.js';
-import { estimate, costErrors, findClause, coverUsed, EXAMPLE_COSTS, BLANK_COSTS } from '../src/lib/policy.js';
+import { estimate, costErrors, deadline, findClause, coverUsed, EXAMPLE_COSTS, BLANK_COSTS } from '../src/lib/policy.js';
 
 test('example bill: 81,000 billed, 66,000 insurer, 15,000 patient', () => {
   const r = estimate(EXAMPLE_COSTS, 234000);
@@ -37,6 +37,12 @@ test('questions match the right clause', () => {
 });
 test('only claims in this policy year use up cover', () => {
   assert.equal(coverUsed([{ discharged: '2026-12-18', insurer: 66000 }, { discharged: '2025-08-09', insurer: 28000 }]), 66000);
+});
+test('days left to submit are counted from discharge', () => {
+  const d = (a, b) => { const x = deadline(a, b); return x && [x.left, x.last]; };
+  assert.deepEqual(d('2026-12-05', '2026-12-05'), [30, '2027-01-04']); assert.deepEqual(d('2026-12-05', '2027-01-04'), [0, '2027-01-04']);
+  assert.deepEqual(d('2026-12-05', '2027-01-05'), [-1, '2027-01-04']); assert.equal(deadline('2026-12-05', '2027-01-03').text, '1 day left to submit this claim.');
+  assert.equal(d('2026-12-06', '2026-12-05'), null); assert.equal(d('', '2026-12-05'), null); assert.equal(d(undefined, '2026-12-05'), null);
 });
 test('dental is not paid', () => assert.equal(estimate({ kind: 'dental', surgery: 9000 }).you, 9000));
 test('words on a bill become costs', () => {

@@ -11,7 +11,9 @@ export let isDemo = true; // false once the server says it has a database
 let checked;
 
 async function call(method, path, body) {
-  const r = await fetch(`${SERVER}?path=${encodeURIComponent(path)}`, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const file = body instanceof Blob; // a paper is sent as it is, everything else as JSON
+  const r = await fetch(`${SERVER}?path=${encodeURIComponent(path)}`, { method, headers: file ? { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(body.name) } : { 'Content-Type': 'application/json' }, body: file ? body : body && JSON.stringify(body) });
+  if (r.status === 413) throw new Error('This file is too large to save.');
   if (!r.headers.get('content-type')?.includes('json') || r.status === 501) return { off: true };
   const data = await r.json(); if (!r.ok) throw new Error(data?.error || 'Something went wrong. Try again.');
   return { data };
@@ -24,6 +26,8 @@ export async function request(method, path, body) {
   await check();
   return isDemo ? standIn(method, path, body) : (await call(method, path, body)).data;
 }
+
+export const fileUrl = id => `${SERVER}?path=/files/${id}`; // opens only for the account that saved it
 
 // ---------- Stand-in for the server ----------
 const KEY = 'claimclear-web-v3';
@@ -47,7 +51,11 @@ async function standIn(method, path, body = {}) {
       case 'PATCH /session': Object.assign(db.user, body); return db.user;
       case 'GET /policy': return { ...PLAN, left: left(), used: LIMITS.sum - left(), ...POLICY_YEAR };
       case 'GET /claims': return db.claims;
-      case 'POST /claims': { const c = buildClaim(body, db.claims, left(), today()); db.claims.unshift(c); return c; }
+      case 'POST /claims': { const c = buildClaim(body, db.claims, left(), today()); db.claims.unshift(c); db.draft = null; return c; }
+      case 'POST /files': return { id: null }; // without a server only the file name is kept
+      case 'GET /draft': return db.draft ?? null;
+      case 'PUT /draft': return db.draft = body;
+      case 'DELETE /draft': return db.draft = null;
       case 'GET /claims/:id': return find();
       case 'POST /claims/:id/advance': { const c = find(); if (c.stage < 3) { c.stage++; c.dates.push(today()); } return c; }
       case 'POST /claims/:id/letters': { const c = find(); c.letters.unshift({ text: body.text, date: today() }); return c; }
