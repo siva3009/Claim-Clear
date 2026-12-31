@@ -40,3 +40,9 @@ test('server function refuses bad requests and hides the missing key', async () 
 test('a clause sent with its title still counts', () => assert.equal(checkAnswer({ answer: 'Yes, up to ₹30,000 per eye.', clause: '3.4 Cataract surgery: up to ₹30,000 per eye.', found: true }).clause, '3.4'));
 
 test('medicines never count as gloves and masks', () => { const c = billToCosts({ items: [{ name: 'Medicines', kind: 'consumables', amount: 6400 }] }).costs; assert.equal(c.consumables, ''); assert.deepEqual(c.others, [{ name: 'Medicines', amount: 6400 }]); });
+
+test('a letter that cites the wrong clause is not used', () => {
+  const c = { id: 'SC-1024', billed: 81000, insurer: 66000, you: 15000, lines: [{ billed: 60000, paid: 54000, you: 6000, clause: '3.1' }] };
+  const say = id => ({ letter: `To the claims team, please explain the unpaid ₹6,000 on claim SC-1024 for surgery under clause ${id}. Thank you.` });
+  assert.ok(checkLetter(say('3.1'), c, c.lines[0])); assert.equal(checkLetter(say('2.1'), c, c.lines[0]), null);
+});

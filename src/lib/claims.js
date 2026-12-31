@@ -35,7 +35,7 @@ export async function writeLetter(c, key, name, ai) {
   const x = c.lines.find(l => l.key === key);
   if (!x) return { text: statusLetter(c, name), by: 'rules' };
   const facts = `Claim ${c.id}. Treatment: ${c.treatment}. Hospital: ${c.hospital}. Item: ${x.name}. Billed ${money(x.billed)}. Plan pays ${money(x.paid)}. Patient pays ${money(x.you)}.${x.clause ? ` Clause ${x.clause}.` : ''} Signed by ${name}.`;
-  try { const t = checkLetter(await ai('letter', facts), c); if (t) return { text: t, by: 'ai' }; } catch { /* use the rules */ }
+  try { const t = checkLetter(await ai('letter', facts), c, x); if (t) return { text: t, by: 'ai' }; } catch { /* use the rules */ }
   return { text: draft(c, x, name), by: 'rules' };
 }
 // For a claim with no unpaid amount to ask about.

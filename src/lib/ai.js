@@ -45,13 +45,13 @@ export function billToCosts(r) {
   return { costs: out, words: items.map(x => x.name).join(' '), sum, total, mismatch: total > 0 && total !== sum, hospital: String(r.hospital || '').slice(0, 80), admitted: date(r.admitted), discharged: date(r.discharged) };
 }
 
-// A letter may only use this claim's number, its amounts and real clause numbers.
-export function checkLetter(r, claim) {
+// A letter may only use this claim's number and amounts, and must cite the clause behind the amount asked about.
+export function checkLetter(r, claim, line) {
   const t = typeof r?.letter === 'string' ? r.letter.trim() : '';
   if (t.length < 60 || !t.includes(claim.id)) return null;
   const known = [claim.billed, claim.insurer, claim.you, ...claim.lines.flatMap(l => [l.billed, l.paid, l.you]), ...amounts(CLAUSES.map(c => c.text).join(' '))];
   const cited = [...t.matchAll(/clause\s+(\d+\.\d+)/gi)].map(m => m[1]);
-  return amounts(t).every(n => known.includes(n)) && cited.every(clause) ? t : null;
+  return amounts(t).every(n => known.includes(n)) && cited.every(clause) && (!line?.clause || cited.length > 0 && cited.every(id => id === line.clause)) ? t : null;
 }
 
 // A photo or bill page, small enough to send. Returns base64 without the prefix.
