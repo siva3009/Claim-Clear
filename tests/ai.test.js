@@ -38,3 +38,5 @@ test('server function refuses bad requests and hides the missing key', async () 
 });
 
 test('a clause sent with its title still counts', () => assert.equal(checkAnswer({ answer: 'Yes, up to ₹30,000 per eye.', clause: '3.4 Cataract surgery: up to ₹30,000 per eye.', found: true }).clause, '3.4'));
+
+test('medicines never count as gloves and masks', () => { const c = billToCosts({ items: [{ name: 'Medicines', kind: 'consumables', amount: 6400 }] }).costs; assert.equal(c.consumables, ''); assert.deepEqual(c.others, [{ name: 'Medicines', amount: 6400 }]); });

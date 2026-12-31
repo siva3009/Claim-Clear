@@ -30,7 +30,8 @@ export function checkAnswer(r) {
 // the rules in policy.js work out who pays.
 export function billToCosts(r) {
   const out = { ...BLANK_COSTS, others: [] };
-  const items = Array.isArray(r?.items) ? r.items.map(x => ({ name: String(x.name || 'Item').slice(0, 60), kind: x.kind, amount: Math.round(+x.amount), days: Math.round(+x.days) || 0 })).filter(x => x.amount > 0 && x.amount < 1e8) : [];
+  const items = Array.isArray(r?.items) ? r.items.map(x => ({ name: String(x.name || 'Item').slice(0, 60), kind: x.kind, amount: Math.round(+x.amount), days: Math.round(+x.days) || 0 }))
+    .map(x => x.kind === 'consumables' && /medicine|drug|pharmac|tablet|injection/i.test(x.name) ? { ...x, kind: 'other' } : x).filter(x => x.amount > 0 && x.amount < 1e8) : [];
   if (!items.length) throw new Error('No amounts could be read. Try a clearer photo, or type the costs.');
   const plus = (k, n) => { out[k] = String((+out[k] || 0) + n); };
   for (const x of items) {

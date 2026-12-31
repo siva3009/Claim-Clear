@@ -21,7 +21,7 @@ export default function Shell({ children }) {
       <div className="flex items-center gap-1 md:gap-3">
         <button className="hidden min-h-11 items-center gap-2 p-2 text-[1.0625rem] font-medium hover:text-link lg:flex" onClick={() => open('Help')}><CircleHelp size={21} />Help</button>
         <button aria-label="Notifications" className="relative p-2.5 hover:text-link" onClick={() => open('Notifications')}><Bell size={23} />{paid && !seen && <span className="absolute top-2 right-2.5 size-2.5 rounded-full border-2 border-sheet bg-[#d8453c]" />}</button>
-        <button aria-label="Profile" className="flex items-center gap-2 md:ml-2 md:border-l md:border-rule md:pl-6" onClick={() => open('Profile')}><span className="grid size-10 place-items-center rounded-full bg-soft text-lg font-semibold text-link">{initials}</span><ChevronDown className="hidden md:block" size={18} /></button>
+        <button aria-label={`${initials} Profile`} className="flex items-center gap-2 md:ml-2 md:border-l md:border-rule md:pl-6" onClick={() => open('Profile')}><span className="grid size-10 place-items-center rounded-full bg-soft text-lg font-semibold text-link">{initials}</span><ChevronDown className="hidden md:block" size={18} /></button>
         <button aria-label="Menu" className="p-2 md:hidden" onClick={() => open('Menu')}><Menu /></button>
       </div></div></header>
     <main id="main" tabIndex={-1}>{children}</main>
