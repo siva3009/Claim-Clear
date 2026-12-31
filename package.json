@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/policy.test.js tests/ai.test.js",
+    "test": "node --test tests/policy.test.js tests/ai.test.js tests/gemini.test.js",
     "test:tasks": "node tests/tasks.e2e.mjs",
     "ai-check": "node tests/ai-check.mjs",
     "start": "node server.mjs",

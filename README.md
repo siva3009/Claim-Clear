@@ -69,7 +69,7 @@ Without a database the site still works, but keeps its data in the browser and h
 
 `api/ai.js` is a Vercel server function. Add `GEMINI_API_KEY` in the Vercel project settings, never in the code. It does three jobs: answer a policy question, copy the lines from a bill photo, and draft a letter.
 
-Every reply is checked in `src/lib/ai.js` before it is shown. An answer needs a real clause and amounts from that clause. A letter needs the right claim number and amounts. The AI never works out who pays: `src/lib/policy.js` does. If the AI is missing or a check fails, fixed rules answer and the page says so. Without the AI, bills are read on the person's own device with Tesseract, and they check each amount.
+Every reply is checked in `src/lib/ai.js` before it is shown. An answer needs a real clause and amounts from that clause. A letter needs the right claim number and amounts. The AI never works out who pays: `src/lib/policy.js` does. If the first Gemini model is slow, a lighter one is asked too. If the AI is missing or a check fails, fixed rules answer and the page says so. Without the AI, bills are read on the person's own device with Tesseract, and they check each amount.
 
 Questions and bill photos go to Google's Gemini API, so use only made-up data.
 

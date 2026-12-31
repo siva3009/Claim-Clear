@@ -10,15 +10,28 @@ export const TASKS = {
   letter: q => RULE + `Write a short, polite letter to a health insurer asking about one unpaid amount. Use only the facts in USER INPUT, include the claim number, and write each clause as "clause 2.1". Policy:\n${POLICY}\nUnder 110 words. JSON: {"letter":""}\nUSER INPUT: ${q}`,
 };
 
+// The first model answers best but can be slow or busy. The second starts if the first
+// fails or is still silent after a few seconds, and whichever answers first is used.
+const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+
 export async function gemini(task, input = '', image, key = process.env.GEMINI_API_KEY) {
   const parts = [{ text: TASKS[task](String(input)) }];
   if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } } }) });
-  if (!r.ok) throw Object.assign(new Error('AI service error ' + r.status), { status: r.status });
-  return (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } } });
+  const [head, limit] = image ? [8000, 22000] : [4000, 12000], stop = new AbortController(), end = setTimeout(() => stop.abort(), limit);
+  const ask = async model => {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body, signal: stop.signal });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { console.error('Gemini', model, r.status, d.error?.message); throw Object.assign(new Error(`AI service error ${r.status}`), { status: r.status }); }
+    const text = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+    if (!text) throw new Error('The AI sent an empty reply');
+    return text;
+  };
+  let wait; const first = ask(MODELS[0]);
+  const second = Promise.race([first.then(() => {}, () => {}), new Promise(r => { wait = setTimeout(r, head); })]).then(() => stop.signal.aborted ? Promise.reject(new Error('Stopped')) : ask(MODELS[1]));
+  try { return await Promise.any([first, second]); }
+  catch (e) { throw e.errors?.find(x => x.status) || new Error('The AI took too long'); }
+  finally { clearTimeout(end); clearTimeout(wait); stop.abort(); }
 }
 
 export default async function handler(req, res) {
@@ -28,5 +41,5 @@ export default async function handler(req, res) {
   if (String(input).length > 1500 || (image && String(image).length > 3e6)) return res.status(413).json({ error: 'Too large' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'GEMINI_API_KEY is not set' });
   try { res.status(200).json({ text: await gemini(task, input, image) }); }
-  catch (e) { res.status(e.status || 502).json({ error: 'AI service error' }); }
+  catch (e) { res.status(e.status || 504).json({ error: e.message }); }
 }

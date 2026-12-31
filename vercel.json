@@ -1,1 +1,1 @@
-{ "functions": { "api/data.js": { "includeFiles": "db/**" }, "api/ai.js": { "maxDuration": 30 } } }
+{ "functions": { "api/data.js": { "includeFiles": "db/**", "maxDuration": 30 }, "api/ai.js": { "maxDuration": 30 } } }
