@@ -36,3 +36,5 @@ test('server function refuses bad requests and hides the missing key', async () 
   assert.deepEqual([await call('GET'), await call('POST', { task: 'constructor' }), await call('POST', { task: 'policy', input: 'x'.repeat(2000) }), await call('POST', { task: 'policy' })], [405, 400, 413, 500]);
   assert.ok(TASKS.policy('hi').includes('3.4 Cataract')); assert.deepEqual(parse('```json\n{"a":1}\n```'), { a: 1 });
 });
+
+test('a clause sent with its title still counts', () => assert.equal(checkAnswer({ answer: 'Yes, up to ₹30,000 per eye.', clause: '3.4 Cataract surgery: up to ₹30,000 per eye.', found: true }).clause, '3.4'));

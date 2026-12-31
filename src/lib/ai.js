@@ -20,7 +20,7 @@ const amounts = t => [...String(t).matchAll(/(?:₹|\bRs\.?|\bINR)\s*([\d,]+)/gi
 export function checkAnswer(r) {
   if (!r || typeof r.answer !== 'string' || !r.answer.trim()) return null;
   if (r.found === false) return { clause: null, answer: r.answer.trim() };
-  const c = clause(String(r.clause).replace(/clause/i, '').trim());
+  const c = clause(String(r.clause).match(/\d+\.\d+/)?.[0]); // the AI sometimes sends "3.4 Cataract surgery"
   if (!c) return null;
   const known = amounts(c.text + c.plain);
   return amounts(r.answer).every(n => known.includes(n)) ? { clause: c.id, answer: r.answer.trim() } : null;
