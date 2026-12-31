@@ -77,7 +77,7 @@ This is prompt-based AI. It is not a trained model and not RAG.
 
 ## What is not done
 
-Papers are not uploaded: only their file names are saved. There is no email check or password reset. On 31 December 2026 the live AI was asked the 20 cover questions once: it gave the expected clause, or said it was not sure, all 20 times. Reading bill photos with the live AI has not been measured. The site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
+Papers are not uploaded: only their file names are saved. There is no email check or password reset. On 31 December 2026 the live AI was asked the 20 cover questions and gave the expected clause, or said it was not sure, each time. Seven first tries were stopped by Google's limits and were asked again. It read all five sample bills in `public/sample-bills` after one fix. An automatic check (axe-core) found no contrast or labelling faults on ten pages, in light, dark and high contrast, and at 200% zoom. A person has not tested it with a screen reader. The site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
 
 ## Credits
 
