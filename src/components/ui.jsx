@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Check, ChevronDown, CircleCheck, Info, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronDown, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { clause, deadline, money } from '../lib/policy.js';
 
-export const Logo = () => <span className="grid size-9 place-items-center rounded-[0.7rem] bg-[#3b3bd6]"><Check strokeWidth={4} className="text-white" /></span>;
+// The C is a bill: the long part is what the plan pays, the short amber part is what you pay.
+export const Logo = () => <svg viewBox="3 3 58 58" className="size-9 flex-none" aria-hidden="true"><path fill="currentColor" d="M28.99 60.84A29 29 0 1 1 53.55 12.60L43.89 21.29A16 16 0 1 0 29.45 47.80Z" /><path fill="var(--logo-you)" d="M53.55 51.40A29 29 0 0 1 32.99 60.98L33.44 47.93A16 16 0 0 0 43.89 42.71Z" /></svg>;
 export const Brand = ({ to = '/app' }) => <Link to={to} className="flex items-center gap-2 text-[1.625rem] font-bold tracking-tight text-link md:text-[1.875rem]"><Logo />ClaimClear</Link>;
 
 // Page frame: back link, large title, one line of help and the drawing on the right.
