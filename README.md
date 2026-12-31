@@ -41,6 +41,8 @@ Open the address it prints, usually http://localhost:5173.
 | `src/styles/tokens.css` | Colours, spacing and corners, named as in the Figma file |
 | `src/lib/policy.js` | Policy limits and the rules that split a bill |
 | `src/lib/ai.js`, `api/ai.js` | AI calls and the checks on every reply |
+| `src/lib/tamil.js` | All Tamil wording for the My cover page |
+| `src/lib/speak.js` | Read aloud, with the voices on the device |
 | `src/lib/claims.js` | Claim rules shared by the browser and the server |
 | `src/lib/api.js` | The only place where pages load or save data |
 | `api/data.js`, `db/schema.sql` | The server and its PostgreSQL tables |
@@ -74,6 +76,12 @@ Every reply is checked in `src/lib/ai.js` before it is shown. An answer needs a 
 Questions and bill photos go to Google's Gemini API, so use only made-up data.
 
 This is prompt-based AI. It is not a trained model and not RAG.
+
+## Tamil and read aloud
+
+Settings has a language choice for the My cover page: English or Tamil. The menu and the other pages stay in English. The Tamil wording is written in advance in `src/lib/tamil.js`. It was drafted with AI help. In Tamil, the AI only picks the clause, and the page shows the prepared wording for it.
+
+"Read aloud" speaks the cover answer with a voice already on the device. If the device has no voice for the language, the page says so. Many Windows computers have no Tamil voice until one is added.
 
 ## What is not done
 

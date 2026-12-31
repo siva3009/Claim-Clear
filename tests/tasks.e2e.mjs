@@ -68,6 +68,19 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 960 }], ['pho
     await page.getByRole('button', { name: 'Save with the claim' }).click(); await page.waitForURL(/claims\/SC-1024$/); await has('Letter saved');
     await page.goto(base + '/#/app/claims/SC-1031/letter'); await page.waitForFunction(() => /when to expect a decision/.test(document.querySelector('#letter')?.value)); await page.goto(base + '/#/app/claims/SC-0987'); await has('Paid in full');
   });
+  await task('Read the cover answer in Tamil and hear it', async () => {
+    // Stands in for the voices on a device, because test browsers have none.
+    await page.evaluate(() => { const list = [{ lang: 'en-IN' }]; window.said = []; window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { list, getVoices: () => list, cancel() { window.said.push('stop'); }, speak(u) { window.said.push(u.text); } } }); });
+    const go = h => page.evaluate(x => { location.hash = x; }, h), said = () => page.evaluate(() => window.said.join(' '));
+    await go('/app/cover'); await page.getByRole('button', { name: 'Read aloud' }).click(); await page.getByRole('button', { name: 'Stop' }).click(); assert.match(await said(), /up to 30000 rupees for each eye\..*Clause 3\.4\..* stop$/);
+    await go('/app/settings'); await page.getByRole('button', { name: 'தமிழ்' }).click(); if (SHOTS && !withAI) await shot('10-settings-tamil');
+    await go('/app/cover'); await has('ஆம், ஒவ்வொரு கண்ணுக்கும் ₹30,000 வரை'); const left = (await page.locator('main').innerText()).match(/[A-Za-z][A-Za-z ]{2,}/g).filter(x => x !== 'Essential Plus'); assert.deepEqual(left, [], 'English left on the Tamil page');
+    const listen = page.getByRole('button', { name: 'படித்துக் காட்டு' }); await listen.click(); await has('தமிழ்க் குரல் இல்லை'); if (SHOTS && !withAI) await shot('10-no-voice');
+    await page.evaluate(() => speechSynthesis.list.push({ lang: 'ta-IN' })); await listen.click(); await page.getByRole('button', { name: 'நிறுத்து' }).waitFor(); assert.match(await said(), /30000 ரூபாய் வரை/);
+    await page.getByRole('button', { name: 'அறை வாடகை' }).click(); await listen.waitFor(); await has('ஒரு நாளைக்கு ₹4,000 வரை'); await shot('10-cover-tamil');
+    await page.getByLabel('சிகிச்சை, பொருள் அல்லது கேள்வி').fill('கையுறைக்கு பணம் கிடைக்குமா?'); await page.getByRole('button', { name: 'தேடு', exact: true }).click(); if (!withAI) await has('AI பயன்படுத்தவில்லை');
+    await go('/app/settings'); await page.getByRole('button', { name: 'English' }).click();
+  });
   if (!withAI) await task('Other pages open and fit', async () => { await page.goto(base + '/#/app/estimate'); await page.getByRole('heading', { name: 'What will I pay?' }).waitFor(); await has('₹66,000'); await page.getByLabel('Room rent per day').fill('4000'); await page.getByRole('button', { name: 'Calculate estimate' }).click(); await has('₹9,000'); await shot('9-estimate'); await page.goto(base + '/#/app/settings'); await has('Large text'); await shot('9-settings');
     if (size === 'desktop') { await page.getByRole('button', { name: 'Dark' }).click(); await page.goto(base + '/#/app/claims/SC-1024'); await has('Why wasn’t this'); await shot('9-dark'); await home(); await has('Welcome back'); await shot('9-dark-home'); await page.goto(base + '/#/app/cover'); await has('Clause 3.4'); await shot('9-dark-cover'); } });
   if (errors.length) { failed++; console.log('FAIL page errors:', errors.slice(0, 3)); }

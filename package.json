@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/policy.test.js tests/ai.test.js tests/gemini.test.js",
+    "test": "node --test tests/policy.test.js tests/ai.test.js tests/gemini.test.js tests/tamil.test.js",
     "test:tasks": "node tests/tasks.e2e.mjs",
     "ai-check": "node tests/ai-check.mjs",
     "start": "node server.mjs",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^6.0.2",
+    "@fontsource-variable/anek-tamil": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^1.97.0",

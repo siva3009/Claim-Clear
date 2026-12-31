@@ -8,7 +8,7 @@ const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF)) ||
 
 export function Store({ children }) {
   const [user, setUser] = useState(undefined);            // undefined: still checking
-  const [prefs, setPrefs] = useState(() => ({ theme: 'system', large: false, contrast: false, ...readPrefs() }));
+  const [prefs, setPrefs] = useState(() => ({ theme: 'system', large: false, contrast: false, lang: 'en', ...readPrefs() }));
   const [toast, setToast] = useState(''), [panel, setPanel] = useState('');
 
   useEffect(() => { request('GET', '/session').then(setUser, () => setUser(null)); }, []);

@@ -1,10 +1,11 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-tamil';
 @import './tokens.css';
 
 /* Colour names used in the pages, all taken from tokens.css so dark mode works. */
 @theme inline {
-  --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
+  --font-sans: 'Anek Latin Variable', 'Anek Tamil Variable', system-ui, sans-serif;
   --color-ground: var(--ground); --color-sheet: var(--sheet); --color-rule: var(--rule); --color-field: var(--control);
   --color-ink: var(--ink); --color-muted: var(--ink-2);
   --color-primary: var(--primary); --color-deep: var(--primary-deep); --color-soft: var(--primary-soft); --color-tint: var(--tint); --color-link: var(--primary-text);
@@ -15,6 +16,8 @@
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
   body { background: var(--ground); color: var(--ink); overflow-x: clip; }
+  /* Tamil letters are wider and taller, so they need normal spacing. */
+  :lang(ta) { letter-spacing: 0 !important; } :lang(ta):is(h1, h2, p, button, .leading-tight) { line-height: 1.4; }
   button { cursor: pointer; transition: background-color .18s, color .18s, box-shadow .18s; }
   button:disabled { cursor: default; }
   svg { flex-shrink: 0; }
