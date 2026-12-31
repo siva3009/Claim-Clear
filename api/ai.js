@@ -10,9 +10,9 @@ export const TASKS = {
   letter: q => RULE + `Write a short, polite letter to a health insurer asking about one unpaid amount. Use only the facts in USER INPUT, include the claim number, and write each clause as "clause 2.1". Policy:\n${POLICY}\nUnder 110 words. JSON: {"letter":""}\nUSER INPUT: ${q}`,
 };
 
-// The first model answers best but can be slow or busy. The second starts if the first
-// fails or is still silent after a few seconds, and whichever answers first is used.
-const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+// The light model answers in about a second. The larger one starts if it fails or is
+// still silent after a few seconds, and whichever answers first is used.
+const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 
 export async function gemini(task, input = '', image, key = process.env.GEMINI_API_KEY) {
   const parts = [{ text: TASKS[task](String(input)) }];

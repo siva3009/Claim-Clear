@@ -12,7 +12,7 @@ export async function ai(task, input = '', image) {
   if (!r.ok) throw new Error('AI is not connected.');
   return parse((await r.json()).text);
 }
-export const parse = text => JSON.parse(String(text).replace(/^\s*```(?:json)?|```\s*$/g, ''));
+export const parse = text => JSON.parse(String(text).match(/\{[\s\S]*\}/)?.[0]); // only the JSON, without any marks around it
 
 const amounts = t => [...String(t).matchAll(/(?:₹|\bRs\.?|\bINR)\s*([\d,]+)/gi)].map(m => +m[1].replace(/,/g, ''));
 

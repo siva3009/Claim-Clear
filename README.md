@@ -69,7 +69,7 @@ Without a database the site still works, but keeps its data in the browser and h
 
 `api/ai.js` is a Vercel server function. Add `GEMINI_API_KEY` in the Vercel project settings, never in the code. It does three jobs: answer a policy question, copy the lines from a bill photo, and draft a letter.
 
-Every reply is checked in `src/lib/ai.js` before it is shown. An answer needs a real clause and amounts from that clause. A letter needs the right claim number and amounts. The AI never works out who pays: `src/lib/policy.js` does. If the first Gemini model is slow, a lighter one is asked too. If the AI is missing or a check fails, fixed rules answer and the page says so. Without the AI, bills are read on the person's own device with Tesseract, and they check each amount.
+Every reply is checked in `src/lib/ai.js` before it is shown. An answer needs a real clause and amounts from that clause. A letter needs the right claim number and amounts. The AI never works out who pays: `src/lib/policy.js` does. If the first Gemini model is slow, a second one is asked too. If the AI is missing or a check fails, fixed rules answer and the page says so. Without the AI, bills are read on the person's own device with Tesseract, and they check each amount.
 
 Questions and bill photos go to Google's Gemini API, so use only made-up data.
 
@@ -77,7 +77,7 @@ This is prompt-based AI. It is not a trained model and not RAG.
 
 ## What is not done
 
-Papers are not uploaded: only their file names are saved. There is no email check or password reset. The live AI has not been measured yet, and the site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
+Papers are not uploaded: only their file names are saved. There is no email check or password reset. On 31 December 2026 the live AI was asked the 20 cover questions once: it gave the expected clause, or said it was not sure, all 20 times. Reading bill photos with the live AI has not been measured. The site has not been tested with users yet. The policy, hospitals, bills and claims are made up. Nothing is sent to an insurer, and this is not insurance advice.
 
 ## Credits
 
